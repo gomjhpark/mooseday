@@ -1,8 +1,9 @@
 // 오프라인에서도 열리도록 캐시. 온라인이면 항상 최신 파일을 먼저 받아온다.
-const CACHE = 'work-calendar-v4';
+const CACHE = 'work-calendar-v5';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest',
   'icons/moose-main-180.png', 'icons/moose-main-192.png', 'icons/favicon-32.png',
+  'icons/cute/moose-office-sprite.jpg', 'icons/cute/moose-home-sprite.jpg',
   ...['main', 'office', 'home'].flatMap(n => [120, 480].flatMap(s =>
     [`icons/cute/moose-${n}-${s}.jpg`, `icons/career/moose-${n}-${s}.png`]))
 ];

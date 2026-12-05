@@ -29,7 +29,11 @@ function applyTheme() {
 // 테마를 추가하려면 icons/<id>/ 폴더에 moose-{main,office,home}-{120,480}.<ext> 6장을 넣고
 // 아래에 한 줄 추가하면 됩니다. ui 는 화면 꾸밈새: 'cute'(둥글고 아기자기) | 'pro'(깔끔)
 const ICON_THEMES = [
-  { id: 'cute', name: 'CUTE', ext: 'jpg', ui: 'cute' },
+  // anim: 위쪽 큰 그림용 4프레임 가로 스프라이트(moose-<종류>-sprite.jpg).
+  //       dur = 한 바퀴(초), loops = 반복 횟수(끝나면 첫 프레임에서 멈춤), bg = 그림 배경색(카드 색을 여기에 맞춤)
+  { id: 'cute', name: '현실반영', ext: 'jpg', ui: 'cute', anim: {
+      office: { dur: 0.43, loops: 6, bg: '#1a4023' },
+      home: { dur: 0.6, loops: 4, bg: '#aac18e' } } },
   { id: 'career', name: '커리어우먼', ext: 'png', ui: 'pro' }
 ];
 function getIconTheme() {
@@ -94,7 +98,53 @@ applyTheme();
   .when { font-size: 14px; margin-top: 10px; opacity: .85; }
   .status { font-size: 48px; font-weight: 900; letter-spacing: -1px; line-height: 1.15; }
   .sub { font-size: 14px; opacity: .85; }
-  .hero-img { width: 132px; height: 132px; flex: none; border-radius: 26px; }
+  .hero-art { position: relative; width: 132px; height: 132px; flex: none; }
+  .hero-img { width: 100%; height: 100%; border-radius: 26px; }
+
+  /* 스프라이트 애니메이션(테마에 anim 이 있을 때): 4프레임을 몇 바퀴 돌리고 첫 프레임에서 멈춤 */
+  .hero-sprite { position: absolute; inset: 0; border-radius: 26px; background-size: 400% 100%; background-position: 0 0; display: none; }
+  .hero-art.sprite .hero-sprite { display: block; }
+  .hero-art.sprite .hero-img, .hero-art.sprite .fx { display: none; }
+  .hero-art.sprite.play .hero-sprite { animation: frames var(--dur, .5s) steps(4) var(--loops, 4); }
+  @keyframes frames { to { background-position-x: 133.3333%; } }
+  @media (prefers-reduced-motion: reduce) { .hero-art.sprite.play .hero-sprite { animation: none; } }
+
+  /* 움직임 효과(스프라이트가 없는 테마): 출근 = 뛰어가기, 재택 = 타자 치기. 열 때·누를 때 2~3초만 재생 */
+  .fx i, .fx b { position: absolute; opacity: 0; pointer-events: none; }
+  .fx i { background: var(--cream); border-radius: 99px; }
+  .fx .l1 { top: 36%; left: 0; width: 16px; height: 4px; }
+  .fx .l2 { top: 50%; left: -4px; width: 20px; height: 4px; }
+  .fx .l3 { top: 64%; left: 2px; width: 13px; height: 4px; }
+  .fx .d1 { bottom: 5%; left: 8%; width: 12px; height: 12px; }
+  .fx .d2 { bottom: 3%; left: 18%; width: 8px; height: 8px; }
+  .fx b { font-size: 13px; font-weight: 900; color: var(--forest); }
+  .fx .k1 { left: 1%; bottom: 6%; --r: -14deg; }
+  .fx .k2 { right: 1%; bottom: 6%; --r: 12deg; }
+  .fx .k3 { left: 7%; bottom: 20%; --r: 8deg; }
+  .fx .k4 { right: 7%; bottom: 20%; --r: -10deg; }
+  .hero-art.play[data-type="office"] .hero-img { animation: run .3s ease-in-out 8; }
+  .hero-art.play[data-type="office"] .fx i { animation: dash .45s ease-out 5; }
+  .hero-art.play[data-type="office"] .fx .l2 { animation-delay: .12s; }
+  .hero-art.play[data-type="office"] .fx .l3 { animation-delay: .24s; }
+  .hero-art.play[data-type="office"] .fx .d1 { animation: puff .6s ease-out 4; }
+  .hero-art.play[data-type="office"] .fx .d2 { animation: puff .6s ease-out .3s 4; }
+  .hero-art.play[data-type="home"] .hero-img { animation: typing .11s linear 22; }
+  .hero-art.play[data-type="home"] .fx b { animation: key .48s ease-out 5; }
+  .hero-art.play[data-type="home"] .fx .k2 { animation-delay: .12s; }
+  .hero-art.play[data-type="home"] .fx .k3 { animation-delay: .24s; }
+  .hero-art.play[data-type="home"] .fx .k4 { animation-delay: .36s; }
+  @keyframes run { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-7px) rotate(3deg); } }
+  @keyframes dash { 0% { transform: translateX(22px) scaleX(.3); opacity: 0; } 30% { opacity: .9; } 100% { transform: translateX(-12px) scaleX(1); opacity: 0; } }
+  @keyframes puff { 0% { transform: scale(.3); opacity: 0; } 30% { opacity: .7; } 100% { transform: translate(-14px, -6px) scale(1.5); opacity: 0; } }
+  @keyframes typing { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(2px); } }
+  @keyframes key {
+    0% { transform: translateY(6px) scale(.5) rotate(var(--r)); opacity: 0; }
+    30% { transform: translateY(-4px) scale(1.15) rotate(var(--r)); opacity: 1; }
+    100% { transform: translateY(-16px) scale(1) rotate(var(--r)); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-art.play .hero-img, .hero-art.play .fx i, .hero-art.play .fx b { animation: none !important; }
+  }
   .hero-img.pop { animation: pop .35s ease-out; }
   @keyframes pop { 0% { transform: scale(.88) rotate(-4deg); } 60% { transform: scale(1.04) rotate(1deg); } 100% { transform: none; } }
   @media (prefers-reduced-motion: reduce) { .hero-img.pop { animation: none; } }
@@ -232,7 +282,8 @@ applyTheme();
   :root[data-style="pro"] .hero.off .status { color: var(--muted); }
   [data-style="pro"] .status { font-size: 42px; font-weight: 800; }
   [data-style="pro"] .chip { background: transparent; color: var(--muted); border: 1px solid var(--line); font-weight: 700; }
-  [data-style="pro"] .hero-img { width: 116px; height: 116px; border-radius: 22px; animation: none; }
+  [data-style="pro"] .hero-art { width: 116px; height: 116px; }
+  [data-style="pro"] .hero-img { border-radius: 22px; animation: none; }
   [data-style="pro"] .picker input, [data-style="pro"] .picker button { background: var(--field) !important; border-radius: 10px; font-weight: 600; }
   [data-style="pro"] .wday { border-radius: 12px; border-width: 1px; }
   [data-style="pro"] .wday img, [data-style="pro"] .legend img { border-radius: 0; }
@@ -277,7 +328,14 @@ applyTheme();
         <div class="status" id="status"></div>
         <div class="sub" id="sub"></div>
       </div>
-      <img class="hero-img" id="heroImg" alt="">
+      <div class="hero-art" id="heroArt">
+        <img class="hero-img" id="heroImg" alt="">
+        <div class="hero-sprite" id="heroSprite"></div>
+        <div class="fx" aria-hidden="true">
+          <i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="d1"></i><i class="d2"></i>
+          <b class="k1">다</b><b class="k2">다</b><b class="k3">다</b><b class="k4">닥</b>
+        </div>
+      </div>
     </div>
     <div class="picker">
       <input type="date" id="dateInput" aria-label="확인할 날짜">
@@ -455,6 +513,31 @@ function renderHero() {
     void img.offsetWidth; // 애니메이션 다시 시작
     img.classList.add('pop');
   }
+  playFx();
+}
+
+// 위쪽 그림의 움직임 효과를 처음부터 다시 재생 (주말 그림은 움직이지 않음)
+let fxTimer = 0;
+function playFx() {
+  const art = $('heroArt');
+  const type = workType(selected.y, selected.m, selected.d);
+  const theme = getIconTheme();
+  const anim = theme.anim && theme.anim[type];
+  clearTimeout(fxTimer);
+  art.classList.remove('play');
+  art.classList.toggle('sprite', !!anim);
+  art.dataset.type = type;
+  // 스프라이트 그림은 배경색이 조금 달라서 카드 색을 그림에 맞춘다
+  $('hero').style.background = anim && getStyle() === 'cute' ? anim.bg : '';
+  if (anim) {
+    $('heroSprite').style.backgroundImage = `url("icons/${theme.id}/moose-${type}-sprite.jpg")`;
+    art.style.setProperty('--dur', anim.dur + 's');
+    art.style.setProperty('--loops', anim.loops);
+  }
+  if (type === 'off') return;
+  void art.offsetWidth; // 애니메이션 다시 시작
+  art.classList.add('play');
+  fxTimer = setTimeout(() => art.classList.remove('play'), anim ? anim.dur * anim.loops * 1000 + 100 : 2800);
 }
 
 function renderWeek() {
@@ -517,9 +600,10 @@ function shiftMonth(delta) {
   renderCalendar();
 }
 
-// 주말 카드를 누르면 다른 멘트로 바뀐다
+// 카드를 누르면: 주말은 다른 멘트로, 평일은 움직임 효과를 다시 재생
 document.querySelector('.hero-top').addEventListener('click', () => {
   if (workType(selected.y, selected.m, selected.d) === 'off') $('sub').textContent = weekendMessage();
+  else playFx();
 });
 $('prev').addEventListener('click', () => shiftMonth(-1));
 $('next').addEventListener('click', () => shiftMonth(1));
