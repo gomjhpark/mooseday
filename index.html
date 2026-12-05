@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MooseDay 근무 캘린더</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MooseDay">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" id="themeColor" content="#faf4e4">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/moose-main-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<script>
+// 저장된 테마를 화면이 그려지기 전에 적용 (auto | light | dark)
+const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+function getThemeMode() { try { return localStorage.getItem('theme') || 'auto'; } catch (e) { return 'auto'; } }
+function applyTheme() {
+  const mode = getThemeMode();
+  const dark = mode === 'dark' || (mode === 'auto' && darkQuery.matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  const style = getStyle();
+  document.documentElement.dataset.style = style;
+  document.getElementById('themeColor').content =
+    style === 'pro' ? (dark ? '#101412' : '#f3f4f1') : (dark ? '#0f1c11' : '#faf4e4');
+}
+// ── 아이콘 테마 목록 ──────────────────────────────────────
+// 테마를 추가하려면 icons/<id>/ 폴더에 moose-{main,office,home}-{120,480}.<ext> 6장을 넣고
+// 아래에 한 줄 추가하면 됩니다. ui 는 화면 꾸밈새: 'cute'(둥글고 아기자기) | 'pro'(깔끔)
+const ICON_THEMES = [
+  { id: 'cute', name: 'CUTE', ext: 'jpg', ui: 'cute' },
+  { id: 'career', name: '커리어우먼', ext: 'png', ui: 'pro' }
+];
+function getIconTheme() {
+  let id = null;
+  try { id = localStorage.getItem('iconTheme') || (localStorage.getItem('style') === 'pro' ? 'career' : null); } catch (e) {}
+  return ICON_THEMES.find(t => t.id === id) || ICON_THEMES[0];
+}
+function getStyle() { return getIconTheme().ui; }
+applyTheme();
+</script>
+<style>
+  :root {
+    /* 무스 아이콘에서 가져온 색 */
+    --forest: #274b2a; --sage: #acbe88; --cream: #f7ecd4;
+    --antler: #f0b469; --brown: #7b4a28; --blush: #f39b82;
+
+    --bg: #faf4e4; --dot: #efe3c6; --card: #fffdf6; --text: #2b3a25; --muted: #8b8a6d; --line: #ece1c6;
+    --office-cell: #274b2a; --field: #f6eed9;
+    --shadow: 0 8px 22px -14px rgba(90, 60, 20, .45);
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f1c11; --dot: #16281a; --card: #17291a; --text: #f7ecd4; --muted: #9fb090; --line: #284029;
+    --office-cell: #3b6e40; --field: #1f3623;
+    --shadow: 0 8px 22px -14px rgba(0, 0, 0, .8);
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  html { background: var(--bg); }
+  body {
+    min-height: 100vh; min-height: 100dvh;
+    background: radial-gradient(var(--dot) 2px, transparent 2.5px) 0 0 / 22px 22px;
+    color: var(--text);
+    font-family: ui-rounded, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    padding: calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 16px)
+             calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 16px);
+    -webkit-user-select: none; user-select: none;
+  }
+  main { max-width: 480px; margin: 0 auto; display: grid; gap: 14px; }
+  img { display: block; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:active { opacity: .65; }
+
+  /* 머리글 */
+  header { display: flex; align-items: center; gap: 10px; padding: 0 4px; }
+  header img { width: 42px; height: 42px; border-radius: 13px; box-shadow: var(--shadow); }
+  header h1 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -.3px; }
+  header p { margin: 0; font-size: 12px; color: var(--muted); }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 16px; box-shadow: var(--shadow); }
+  .card h2 { margin: 0; font-size: 17px; font-weight: 800; }
+
+  /* 확인 카드 */
+  .hero { padding: 18px; border: 0; overflow: hidden; }
+  .hero-top { display: flex; align-items: center; gap: 8px; }
+  .hero-text { flex: 1; min-width: 0; }
+  .chip {
+    display: inline-block; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px;
+    background: var(--antler); color: #4a2c12;
+  }
+  .when { font-size: 14px; margin-top: 10px; opacity: .85; }
+  .status { font-size: 48px; font-weight: 900; letter-spacing: -1px; line-height: 1.15; }
+  .sub { font-size: 14px; opacity: .85; }
+  .hero-img { width: 132px; height: 132px; flex: none; border-radius: 26px; }
+  .hero-img.pop { animation: pop .35s ease-out; }
+  @keyframes pop { 0% { transform: scale(.88) rotate(-4deg); } 60% { transform: scale(1.04) rotate(1deg); } 100% { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .hero-img.pop { animation: none; } }
+
+  .hero.office { background: var(--forest); color: var(--cream); color-scheme: dark; }
+  .hero.home { background: var(--sage); color: var(--forest); color-scheme: light; }
+  .hero.off { background: var(--card); border: 1px solid var(--line); }
+  .hero.off .status { color: var(--brown); }
+  :root[data-theme="dark"] .hero.off .status { color: var(--antler); }
+
+  .picker { display: flex; gap: 8px; margin-top: 14px; }
+  .picker input, .picker button {
+    height: 46px; border: 0; border-radius: 14px; font: inherit; font-size: 16px; font-weight: 700;
+    color: inherit; background: var(--field);
+  }
+  .picker input { flex: 1; min-width: 0; padding: 0 12px; text-align: center; -webkit-appearance: none; appearance: none; }
+  .picker button { padding: 0 18px; font-size: 15px; }
+  .hero.office .picker input, .hero.office .picker button { background: rgba(247, 236, 212, .16); }
+  .hero.home .picker input, .hero.home .picker button { background: rgba(255, 253, 246, .55); }
+
+  /* 한 주 보기 */
+  .week-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+  .week-head span { font-size: 12px; color: var(--muted); }
+  .week { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .wday {
+    border: 2px solid transparent; background: transparent; border-radius: 18px; padding: 8px 0 7px;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .wday .dow { font-size: 12px; color: var(--muted); font-weight: 700; }
+  .wday img { width: 46px; height: 46px; border-radius: 50%; }
+  .wday .lab { font-size: 12px; font-weight: 800; }
+  .wday .date { font-size: 11px; color: var(--muted); }
+  .wday.selected { background: var(--field); border-color: var(--antler); }
+  .wday.today .dow { color: #4a2c12; background: var(--antler); border-radius: 999px; padding: 0 7px; }
+
+  /* 달력 */
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .cal-head button {
+    width: 42px; height: 42px; border: 0; border-radius: 50%; background: var(--field); font-size: 20px; font-weight: 700;
+  }
+  .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .dowh { text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); padding: 4px 0 6px; }
+  .dowh.sun, .day.sun { color: #e0705a; }
+  .dowh.sat, .day.sat { color: #6b93c9; }
+  .day {
+    aspect-ratio: 1 / 1.15; border: 0; border-radius: 14px; padding: 0; background: transparent;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  }
+  .day .num { font-size: 16px; font-weight: 800; min-width: 26px; height: 26px; line-height: 26px; text-align: center; }
+  .day .tag { font-size: 11px; font-weight: 800; min-height: 14px; }
+  .day.office { background: var(--office-cell); color: var(--cream); }
+  .day.home { background: var(--sage); color: var(--forest); }
+  .day.today .num { background: var(--antler); color: #4a2c12; border-radius: 999px; padding: 0 5px; }
+  .day.selected { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--antler); }
+  .legend { display: flex; justify-content: center; gap: 20px; margin-top: 14px; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .legend span { display: flex; align-items: center; gap: 7px; }
+  .legend img { width: 26px; height: 26px; border-radius: 50%; }
+
+  /* 설정 버튼 */
+  .gear {
+    margin-left: auto; width: 44px; height: 44px; border-radius: 50%; padding: 0;
+    border: 1px solid var(--line); background: var(--card); box-shadow: var(--shadow);
+    display: grid; place-items: center;
+  }
+  .gear svg { width: 22px; height: 22px; }
+
+  /* 설정 팝업 */
+  .overlay {
+    position: fixed; inset: 0; z-index: 10; background: rgba(10, 20, 10, .5);
+    display: flex; align-items: flex-end; justify-content: center;
+  }
+  .overlay[hidden] { display: none; }
+  .sheet {
+    width: 100%; max-width: 480px; max-height: 92dvh; overflow-y: auto;
+    background: var(--bg); border-radius: 26px 26px 0 0;
+    padding: 16px 16px calc(env(safe-area-inset-bottom) + 20px);
+    animation: up .22s ease-out;
+  }
+  @keyframes up { from { transform: translateY(40px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
+  @media (min-width: 520px) { .overlay { align-items: center; } .sheet { border-radius: 26px; } }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .sheet-head h2 { margin: 0; font-size: 19px; font-weight: 800; }
+  .sheet-head button { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--field); font-size: 18px; }
+  .sheet h3 { margin: 16px 4px 8px; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .sheet .note { margin: 8px 4px 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+  .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+  .themes button {
+    border: 2px solid var(--line); border-radius: 18px; background: var(--card); padding: 12px 6px 10px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 14px; font-weight: 800;
+  }
+  .themes img { width: 64px; height: 64px; border-radius: 18px; }
+  .themes button.on { border-color: var(--antler); background: var(--field); }
+  .base-row { display: flex; gap: 8px; }
+  .base-row input {
+    flex: 1; min-width: 0; height: 46px; border: 1px solid var(--line); border-radius: 16px; background: var(--card);
+    color: inherit; font: inherit; font-size: 16px; font-weight: 700; padding: 0 10px; text-align: center;
+    -webkit-appearance: none; appearance: none;
+  }
+  .base-row .seg { flex: 1; }
+  .link { border: 0; background: none; padding: 8px 4px 0; font-size: 13px; font-weight: 700; color: var(--muted); text-decoration: underline; }
+
+  .seg { display: flex; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 4px; gap: 4px; }
+  .seg button { flex: 1; height: 38px; border: 0; border-radius: 12px; background: transparent; color: var(--muted); font-size: 14px; font-weight: 700; }
+  .seg button.on { background: var(--forest); color: var(--cream); }
+  :root[data-theme="dark"] .seg button.on { background: var(--sage); color: var(--forest); }
+
+  /* ── 프로 스타일: 장식을 줄인 깔끔한 버전 ───────────────── */
+  :root[data-style="pro"] {
+    --bg: #f3f4f1; --dot: transparent; --card: #ffffff; --text: #1c2620; --muted: #6c756d; --line: #e2e6df;
+    --field: #f0f2ee; --home-cell: #e3ebd6; --status-office: #274b2a; --status-home: #5f7d3a;
+    --shadow: 0 1px 2px rgba(20, 30, 20, .06);
+  }
+  :root[data-style="pro"][data-theme="dark"] {
+    --bg: #101412; --card: #181d1a; --text: #eef1ec; --muted: #8e988f; --line: #29312b;
+    --field: #212823; --office-cell: #2f5a33; --home-cell: #26331f; --status-office: #8fc493; --status-home: #c5d6a3;
+    --shadow: none;
+  }
+  [data-style="pro"] body { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  [data-style="pro"] .card { border-radius: 16px; }
+  [data-style="pro"] header img { border-radius: 10px; }
+  [data-style="pro"] header h1 { font-weight: 700; }
+  [data-style="pro"] .card h2 { font-weight: 700; }
+  [data-style="pro"] .hero.office, [data-style="pro"] .hero.home, [data-style="pro"] .hero.off {
+    background: var(--card); color: var(--text); color-scheme: inherit;
+    border: 1px solid var(--line); border-left: 6px solid var(--muted);
+  }
+  [data-style="pro"] .hero.office { border-left-color: var(--office-cell); }
+  [data-style="pro"] .hero.home { border-left-color: var(--sage); }
+  [data-style="pro"] .hero.office .status { color: var(--status-office); }
+  [data-style="pro"] .hero.home .status { color: var(--status-home); }
+  :root[data-style="pro"] .hero.off .status { color: var(--muted); }
+  [data-style="pro"] .status { font-size: 42px; font-weight: 800; }
+  [data-style="pro"] .chip { background: transparent; color: var(--muted); border: 1px solid var(--line); font-weight: 700; }
+  [data-style="pro"] .hero-img { width: 116px; height: 116px; border-radius: 22px; animation: none; }
+  [data-style="pro"] .picker input, [data-style="pro"] .picker button { background: var(--field) !important; border-radius: 10px; font-weight: 600; }
+  [data-style="pro"] .wday { border-radius: 12px; border-width: 1px; }
+  [data-style="pro"] .wday img, [data-style="pro"] .legend img { border-radius: 0; }
+  [data-style="pro"] .wday.selected { border-color: var(--text); }
+  [data-style="pro"] .wday.today .dow { background: var(--text); color: var(--card); }
+  [data-style="pro"] .cal-head button { border-radius: 10px; }
+  [data-style="pro"] .day { border-radius: 8px; }
+  [data-style="pro"] .day .num { font-weight: 700; }
+  [data-style="pro"] .day.home { background: var(--home-cell); color: var(--status-home); }
+  [data-style="pro"] .day.today .num { background: var(--card); color: var(--text); }
+  [data-style="pro"] .day.off.today .num { background: var(--text); color: var(--card); }
+  [data-style="pro"] .day.selected { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--text); }
+  [data-style="pro"] .gear { border-radius: 12px; }
+  [data-style="pro"] .sheet { border-radius: 16px 16px 0 0; }
+  [data-style="pro"] .sheet-head button { border-radius: 10px; }
+  [data-style="pro"] .themes button { border-radius: 12px; border-width: 1px; font-weight: 700; }
+  [data-style="pro"] .themes button.on { border-color: var(--text); }
+  [data-style="pro"] .base-row input { border-radius: 12px; font-weight: 600; }
+  [data-style="pro"] .seg { border-radius: 12px; }
+  [data-style="pro"] .seg button { border-radius: 8px; font-weight: 600; }
+  :root[data-style="pro"] .seg button.on { background: var(--text); color: var(--card); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img data-moose="main" alt="">
+    <div>
+      <h1>MooseDay</h1>
+      <p>출근 · 재택 근무 캘린더</p>
+    </div>
+    <button class="gear" id="openSettings" aria-label="설정">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </header>
+
+  <section class="card hero" id="hero">
+    <div class="hero-top">
+      <div class="hero-text">
+        <span class="chip" id="chip"></span>
+        <div class="when" id="when"></div>
+        <div class="status" id="status"></div>
+        <div class="sub" id="sub"></div>
+      </div>
+      <img class="hero-img" id="heroImg" alt="">
+    </div>
+    <div class="picker">
+      <input type="date" id="dateInput" aria-label="확인할 날짜">
+      <button id="todayBtn">오늘</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="week-head"><h2 id="weekTitle"></h2><span id="weekRange"></span></div>
+    <div class="week" id="week"></div>
+  </section>
+
+  <section class="card">
+    <div class="cal-head">
+      <button id="prev" aria-label="이전 달">‹</button>
+      <h2 id="monthTitle"></h2>
+      <button id="next" aria-label="다음 달">›</button>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="legend">
+      <span><img data-moose="office" alt="">출근</span>
+      <span><img data-moose="home" alt="">재택</span>
+    </div>
+  </section>
+
+</main>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="sheet-head">
+      <h2 id="settingsTitle">설정</h2>
+      <button id="closeSettings" aria-label="닫기">✕</button>
+    </div>
+
+    <h3>아이콘 테마</h3>
+    <div class="themes" id="themes"></div>
+
+    <h3>화면 색상</h3>
+    <div class="seg" id="theme" role="group" aria-label="화면 색상">
+      <button data-mode="auto">자동</button>
+      <button data-mode="light">라이트</button>
+      <button data-mode="dark">다크</button>
+    </div>
+
+    <h3>근무 기준</h3>
+    <div class="base-row">
+      <input type="date" id="baseDate" aria-label="기준 날짜">
+      <div class="seg" id="baseType" role="group" aria-label="기준 날짜의 근무">
+        <button data-type="office">출근</button>
+        <button data-type="home">재택</button>
+      </div>
+    </div>
+    <p class="note" id="baseNote"></p>
+    <button class="link" id="baseReset">처음 설정으로 되돌리기</button>
+  </div>
+</div>
+
+<script>
+// ── 근무 규칙 ─────────────────────────────────────────────
+// 기준일(출근하는 날 하루)부터 하루씩 출근/재택 번갈아, 주말은 휴무.
+// 처음 값은 2026-12-07(월) 출근이고, 설정 팝업의 "근무 기준"에서 바꾸면 기기에 저장됩니다.
+const DEFAULT_BASE = '2026-12-07';
+const DAY = 86400000;
+const isoToUTC = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+function loadBase() {
+  try {
+    const v = localStorage.getItem('base');
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(isoToUTC(v))) return isoToUTC(v);
+  } catch (e) {}
+  return isoToUTC(DEFAULT_BASE);
+}
+let BASE = loadBase();
+const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+const LABEL = { office: '출근', home: '재택', off: '휴무' };
+const MESSAGE = {
+  cute: { office: '회사로 출근하는 날', home: '집에서 재택근무', off: '주말엔 푹 쉬어요' },
+  pro: { office: '회사 출근', home: '재택근무', off: '주말 휴무' }
+};
+const IMAGE = { office: 'office', home: 'home', off: 'main' };
+
+// 주말 멘트: 주말 날짜를 보거나 위쪽 카드를 누를 때마다 무작위로 하나씩 나온다
+const WEEKEND = [
+  // 쉬기
+  '주말엔 푹 쉬어요', '오늘은 아무것도 안 하기로 해요', '늦잠은 주말의 특권이에요', '낮잠 한 판 어때요?',
+  '소파와 한 몸이 되어 보아요', '이불 밖은 위험해요', '알람 없는 아침을 즐겨요', '멍 때리기도 훌륭한 계획이에요',
+  '오늘의 할 일: 없음', '충전 중… 방해 금지', '잠옷이 오늘의 드레스 코드예요', '휴대폰은 잠깐 내려놓아 보아요',
+  '한 주 동안 수고했어요', '쉬는 것도 실력이에요', '오늘은 뒹굴뒹굴 데이',
+  // 청소
+  '화장실 청소를 해보아요', '부엌을 반짝반짝 닦아 보아요', '거실 청소기를 돌려 보아요', '창문 열고 환기부터 해요',
+  '냉장고 속 유물을 발굴해 보아요', '옷장 정리, 오늘은 진짜 해보아요', '신발장 정리를 해보아요', '베란다 청소를 해보아요',
+  '가스레인지 기름때와 한판 승부', '쌓인 택배 상자를 버려 보아요', '분리수거 하는 날이에요', '이불을 털어 햇볕에 널어요',
+  '책상 위를 정리해 보아요', '욕실 배수구… 용기를 내 보아요', '현관을 쓸어 보아요', '안 입는 옷을 골라내 보아요',
+  '서랍 한 칸만 정리해 보아요', '거울을 닦으면 기분도 맑아져요', '먼지 쌓인 선반을 닦아 보아요', '전자레인지 속을 닦아 보아요',
+  // 빨래
+  '밀린 빨래를 해보아요', '이불 빨래 하기 좋은 날이에요', '수건을 삶아 보아요', '빨래 개기, 미루지 말아요',
+  '짝 잃은 양말을 찾아 주세요', '운동화를 빨아 보아요', '다림질을 해보아요', '건조기 먼지 필터를 비워요',
+  // 요리 · 먹기
+  '요리를 해보아요', '일주일치 반찬을 만들어 보아요', '오늘은 배달 음식 어때요?', '브런치를 즐겨 보아요',
+  '라면에 계란 하나 톡', '김치볶음밥 어때요?', '오늘은 치킨이 답이에요', '떡볶이가 부르고 있어요',
+  '냉장고 파먹기 도전!', '새로운 레시피에 도전해 보아요', '달달한 디저트로 당 충전', '커피 한 잔의 여유를 즐겨요',
+  '맛집 탐방을 떠나 보아요', '장 보러 가는 날이에요', '삼겹살 구워 먹는 날', '과일을 깎아 먹어 보아요',
+  '남편에게 요리를 시켜 보아요', '오늘 설거지는 남편 담당', '빵 굽는 냄새로 집을 채워 보아요', '국 한 솥 끓여 두면 든든해요',
+  // 나가기 · 움직이기
+  '산책을 나가 보아요', '동네 한 바퀴 걸어 보아요', '카페에서 책을 읽어 보아요', '영화 보러 갈까요?',
+  '드라이브를 떠나 보아요', '자전거를 타 보아요', '등산 어때요? 정상에서 김밥!', '공원에서 돗자리를 펴 보아요',
+  '스트레칭으로 몸을 풀어요', '오늘은 만 보 걷기 도전', '요가로 몸과 마음을 풀어요', '시장 구경을 가 보아요',
+  '서점 나들이 어때요?', '전시회를 보러 가요', '가까운 바다를 보러 가요', '햇볕을 쬐며 비타민 D 충전',
+  // 취미 · 나를 위한 시간
+  '밀린 드라마를 정주행해요', '읽다 만 책을 펼쳐 보아요', '좋아하는 노래를 크게 틀어요', '반신욕으로 피로를 풀어요',
+  '팩 하나 붙이고 누워 보아요', '화분에 물 줄 시간이에요', '사진첩을 정리해 보아요', '일기를 써 보아요',
+  '다음 여행 계획을 세워 보아요', '게임 한 판 어때요?', '퍼즐을 맞춰 보아요', '손톱 정리하는 날',
+  '미용실 갈 때가 됐나요?', '쇼핑은 구경만… 구경만 해요',
+  // 사람 · 생활
+  '부모님께 전화를 드려 보아요', '친구에게 안부를 물어 보아요', '남편과 데이트 어때요?', '가계부를 정리해 보아요',
+  '다음 주 일정을 미리 살펴보아요', '다음 주 입을 옷을 골라 두어요', '영양제 챙겨 먹었나요?', '물 한 잔 마시고 시작해요',
+  '월요일 생각은 내일 해요', '일요일 밤 우울은 잠시 넣어 두어요', '월요병 예방엔 일찍 자는 게 최고', '회사 생각 금지!',
+  '오늘 하루도 잘 부탁해요', '이번 주말도 순식간에 지나가요', '주말은 왜 이렇게 짧을까요', '무스도 주말엔 쉽니다'
+];
+let weekendPick = -1;
+function weekendMessage() {
+  let i;
+  do { i = Math.floor(Math.random() * WEEKEND.length); } while (i === weekendPick);
+  weekendPick = i;
+  return WEEKEND[i];
+}
+// 아이콘 테마별 무스 그림 경로
+const moose = (name, size, theme = getIconTheme()) => `icons/${theme.id}/moose-${name}-${size}.${theme.ext}`;
+
+function workType(y, m, d) {
+  const t = Date.UTC(y, m, d);
+  const dow = new Date(t).getUTCDay();
+  if (dow === 0 || dow === 6) return 'off';
+  const diff = Math.round((t - BASE) / DAY);
+  return ((diff % 2) + 2) % 2 === 0 ? 'office' : 'home';
+}
+
+// ── 상태 ─────────────────────────────────────────────────
+const part = dt => ({ y: dt.getFullYear(), m: dt.getMonth(), d: dt.getDate() });
+const now = () => part(new Date());
+const same = (a, b) => a.y === b.y && a.m === b.m && a.d === b.d;
+const iso = p => `${p.y}-${String(p.m + 1).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`;
+const dayDiff = (a, b) => Math.round((Date.UTC(a.y, a.m, a.d) - Date.UTC(b.y, b.m, b.d)) / DAY);
+
+let today = now();
+let selected = { ...today };
+let view = { y: today.y, m: today.m };
+
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+
+function renderHero() {
+  const type = workType(selected.y, selected.m, selected.d);
+  const dow = new Date(selected.y, selected.m, selected.d).getDay();
+  const diff = dayDiff(selected, today);
+  $('hero').className = 'card hero ' + type;
+  $('chip').textContent = diff === 0 ? '오늘' : diff === 1 ? '내일' : diff === -1 ? '어제'
+                        : diff > 0 ? `${diff}일 후` : `${-diff}일 전`;
+  $('when').textContent = `${selected.y}년 ${selected.m + 1}월 ${selected.d}일 (${DOW[dow]})`;
+  $('status').textContent = LABEL[type];
+  $('sub').textContent = type === 'off' ? weekendMessage() : MESSAGE[getStyle()][type];
+  $('dateInput').value = iso(selected);
+  const img = $('heroImg');
+  const src = moose(IMAGE[type], 480);
+  if (img.getAttribute('src') !== src) {
+    img.src = src;
+    img.classList.remove('pop');
+    void img.offsetWidth; // 애니메이션 다시 시작
+    img.classList.add('pop');
+  }
+}
+
+function renderWeek() {
+  // 선택한 날짜가 속한 주의 월~금
+  const base = new Date(selected.y, selected.m, selected.d);
+  const monday = new Date(selected.y, selected.m, selected.d - base.getDay() + 1);
+  const days = [0, 1, 2, 3, 4].map(i => part(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i)));
+  const todayMon = new Date(today.y, today.m, today.d - new Date(today.y, today.m, today.d).getDay() + 1);
+  const weeks = dayDiff(days[0], part(todayMon)) / 7;
+  $('weekTitle').textContent = weeks === 0 ? '이번 주' : weeks === 1 ? '다음 주' : weeks === -1 ? '지난주'
+                             : weeks > 0 ? `${weeks}주 후` : `${-weeks}주 전`;
+  $('weekRange').textContent = `${days[0].m + 1}.${days[0].d} ~ ${days[4].m + 1}.${days[4].d}`;
+  const box = $('week');
+  box.textContent = '';
+  days.forEach((p, i) => {
+    const type = workType(p.y, p.m, p.d);
+    const btn = el('button', 'wday' + (same(p, today) ? ' today' : '') + (same(p, selected) ? ' selected' : ''));
+    btn.setAttribute('aria-label', `${p.m + 1}월 ${p.d}일 ${LABEL[type]}`);
+    const img = el('img');
+    img.src = moose(IMAGE[type], 120);
+    img.alt = '';
+    btn.append(el('span', 'dow', DOW[i + 1]), img, el('span', 'lab', LABEL[type]), el('span', 'date', `${p.m + 1}/${p.d}`));
+    btn.addEventListener('click', () => select(p, true));
+    box.appendChild(btn);
+  });
+}
+
+function renderCalendar() {
+  $('monthTitle').textContent = `${view.y}년 ${view.m + 1}월`;
+  const grid = $('grid');
+  grid.textContent = '';
+  DOW.forEach((n, i) => grid.appendChild(el('div', 'dowh' + (i === 0 ? ' sun' : i === 6 ? ' sat' : ''), n)));
+  const first = new Date(view.y, view.m, 1).getDay();
+  const days = new Date(view.y, view.m + 1, 0).getDate();
+  for (let i = 0; i < first; i++) grid.appendChild(el('div'));
+  for (let d = 1; d <= days; d++) {
+    const p = { y: view.y, m: view.m, d };
+    const type = workType(p.y, p.m, p.d);
+    const dow = (first + d - 1) % 7;
+    const btn = el('button', 'day ' + type + (dow === 0 ? ' sun' : dow === 6 ? ' sat' : '')
+      + (same(p, today) ? ' today' : '') + (same(p, selected) ? ' selected' : ''));
+    btn.setAttribute('aria-label', `${p.m + 1}월 ${d}일 ${LABEL[type]}`);
+    btn.append(el('span', 'num', d), el('span', 'tag', type === 'off' ? '' : LABEL[type]));
+    btn.addEventListener('click', () => select(p, false));
+    grid.appendChild(btn);
+  }
+}
+
+function select(p, moveView) {
+  selected = { ...p };
+  if (moveView) view = { y: p.y, m: p.m };
+  renderHero();
+  renderWeek();
+  renderCalendar();
+}
+
+function shiftMonth(delta) {
+  const dt = new Date(view.y, view.m + delta, 1);
+  view = { y: dt.getFullYear(), m: dt.getMonth() };
+  renderCalendar();
+}
+
+// 주말 카드를 누르면 다른 멘트로 바뀐다
+document.querySelector('.hero-top').addEventListener('click', () => {
+  if (workType(selected.y, selected.m, selected.d) === 'off') $('sub').textContent = weekendMessage();
+});
+$('prev').addEventListener('click', () => shiftMonth(-1));
+$('next').addEventListener('click', () => shiftMonth(1));
+$('todayBtn').addEventListener('click', () => { today = now(); select(today, true); });
+$('dateInput').addEventListener('change', e => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(e.target.value);
+  if (m) select({ y: +m[1], m: +m[2] - 1, d: +m[3] }, true);
+  else renderHero(); // 입력을 지운 경우 원래 값으로 복원
+});
+
+// 좌우로 밀어서 달 이동
+let touchX = null;
+$('grid').addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
+$('grid').addEventListener('touchend', e => {
+  if (touchX === null) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  touchX = null;
+  if (Math.abs(dx) > 60) shiftMonth(dx < 0 ? 1 : -1);
+});
+
+// 앱을 다시 열었을 때 날짜가 바뀌었으면 오늘 기준으로 갱신
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  const n = now();
+  if (!same(n, today)) { today = n; select(today, true); }
+});
+
+// ── 설정 팝업 ─────────────────────────────────────────────
+const save = (key, value) => { try { localStorage.setItem(key, value); } catch (err) {} };
+
+// 아이콘 테마 · 화면 색상(자동 = 기기 설정을 따름)
+function renderTheme() {
+  const mode = getThemeMode();
+  const current = getIconTheme();
+  document.querySelectorAll('#theme button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+  document.querySelectorAll('img[data-moose]').forEach(i => { i.src = moose(i.dataset.moose, 120); });
+  const box = $('themes');
+  box.textContent = '';
+  ICON_THEMES.forEach(t => {
+    const btn = el('button', t.id === current.id ? 'on' : '');
+    const img = el('img');
+    img.src = moose('main', 120, t);
+    img.alt = '';
+    btn.append(img, el('span', '', t.name));
+    btn.addEventListener('click', () => {
+      save('iconTheme', t.id);
+      applyTheme();
+      renderTheme();
+      select(selected, false);
+    });
+    box.appendChild(btn);
+  });
+}
+
+// 근무 기준: 고른 날짜가 출근인지 재택인지 정하면 그날부터 번갈아 계산
+const parseISO = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s); return m ? { y: +m[1], m: +m[2] - 1, d: +m[3] } : null; };
+function nearestWeekday(p) { // 주말이면 다음 월요일로
+  const dt = new Date(p.y, p.m, p.d);
+  const dow = dt.getDay();
+  if (dow === 6) dt.setDate(dt.getDate() + 2);
+  if (dow === 0) dt.setDate(dt.getDate() + 1);
+  return part(dt);
+}
+let basePick = nearestWeekday(today);
+function renderBase() {
+  const type = workType(basePick.y, basePick.m, basePick.d);
+  const dow = DOW[new Date(basePick.y, basePick.m, basePick.d).getDay()];
+  $('baseDate').value = iso(basePick);
+  document.querySelectorAll('#baseType button').forEach(b => b.classList.toggle('on', b.dataset.type === type));
+  $('baseNote').textContent =
+    `${basePick.m + 1}월 ${basePick.d}일(${dow})은 ${LABEL[type]}입니다. 다르면 위에서 바꿔 주세요. 이 날부터 평일마다 출근과 재택이 번갈아 계산됩니다.`;
+}
+function setBase(utc) {
+  BASE = utc;
+  select(selected, false);
+  renderBase();
+}
+$('baseDate').addEventListener('change', e => {
+  const p = parseISO(e.target.value);
+  if (p) basePick = nearestWeekday(p);
+  renderBase();
+});
+$('baseType').addEventListener('click', e => {
+  const type = e.target.dataset.type;
+  if (!type || type === workType(basePick.y, basePick.m, basePick.d)) return;
+  // 저장값은 "출근하는 날" 하루. 재택으로 고르면 그 다음 날을 출근일로 저장
+  const utc = Date.UTC(basePick.y, basePick.m, basePick.d) + (type === 'office' ? 0 : DAY);
+  save('base', new Date(utc).toISOString().slice(0, 10));
+  setBase(utc);
+});
+$('baseReset').addEventListener('click', () => {
+  try { localStorage.removeItem('base'); } catch (err) {}
+  setBase(isoToUTC(DEFAULT_BASE));
+});
+
+function openSettings() {
+  basePick = nearestWeekday(today);
+  renderBase();
+  $('overlay').hidden = false;
+}
+function closeSettings() { $('overlay').hidden = true; }
+$('openSettings').addEventListener('click', openSettings);
+$('closeSettings').addEventListener('click', closeSettings);
+$('overlay').addEventListener('click', e => { if (e.target === $('overlay')) closeSettings(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSettings(); });
+
+select(today, true);
+$('theme').addEventListener('click', e => {
+  const mode = e.target.dataset.mode;
+  if (!mode) return;
+  save('theme', mode);
+  applyTheme();
+  renderTheme();
+});
+darkQuery.addEventListener('change', applyTheme);
+renderTheme();
+if (location.hash === '#settings') openSettings();
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
