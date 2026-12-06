@@ -32,7 +32,10 @@ const ICON_THEMES = [
   // anim: 위쪽 큰 그림용 4프레임 가로 스프라이트(moose-<종류>-sprite.jpg).
   //       dur = 한 바퀴(초), loops = 반복 횟수(끝나면 첫 프레임에서 멈춤), bg = 그림 배경색(카드 색을 여기에 맞춤)
   { id: 'cute', name: '현실반영', ext: 'jpg', ui: 'cute', anim: {
-      office: { dur: 0.43, loops: 6, bg: '#1a4023' },
+      // 다리 다친 동안: 목발 짚고 출근(그림 이름 moose-office-injured-*).
+      // 다 나으면 이 줄을 지우고 아래 주석 줄을 되살리면 달리기 그림으로 돌아갑니다.
+      office: { dur: 0.86, loops: 3, bg: '#164222', pic: 'office-injured' },
+      // office: { dur: 0.43, loops: 6, bg: '#1a4023' },
       home: { dur: 0.6, loops: 4, bg: '#a5c392' } } },   // 눈물 펑펑
   { id: 'career', name: '커리어우먼', ext: 'png', ui: 'pro', anim: {
       home: { dur: 0.6, loops: 4, bg: '#aac18e' } } }     // 키보드 치기(출근은 그림이 없어 효과만)
@@ -52,13 +55,13 @@ applyTheme();
     --antler: #f0b469; --brown: #7b4a28; --blush: #f39b82;
 
     --bg: #faf4e4; --dot: #efe3c6; --card: #fffdf6; --text: #2b3a25; --muted: #8b8a6d; --line: #ece1c6;
-    --office-cell: #274b2a; --field: #f6eed9;
+    --office-cell: #274b2a; --field: #f6eed9; --holiday: #d9583f; --holiday-cell: rgba(224, 112, 90, .14);
     --shadow: 0 8px 22px -14px rgba(90, 60, 20, .45);
     color-scheme: light;
   }
   :root[data-theme="dark"] {
     --bg: #0f1c11; --dot: #16281a; --card: #17291a; --text: #f7ecd4; --muted: #9fb090; --line: #284029;
-    --office-cell: #3b6e40; --field: #1f3623;
+    --office-cell: #3b6e40; --field: #1f3623; --holiday: #f08a73; --holiday-cell: rgba(240, 138, 115, .16);
     --shadow: 0 8px 22px -14px rgba(0, 0, 0, .8);
     color-scheme: dark;
   }
@@ -96,6 +99,9 @@ applyTheme();
     display: inline-block; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px;
     background: var(--antler); color: #4a2c12;
   }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip.hol { background: var(--holiday); color: #fff; }
+  .chip[hidden] { display: none; }
   .when { font-size: 14px; margin-top: 10px; opacity: .85; }
   .status { font-size: 48px; font-weight: 900; letter-spacing: -1px; line-height: 1.15; }
   .sub { font-size: 14px; opacity: .85; word-break: keep-all; }
@@ -178,6 +184,7 @@ applyTheme();
   .wday img { width: 46px; height: 46px; border-radius: 50%; }
   .wday .lab { font-size: 12px; font-weight: 800; }
   .wday .date { font-size: 11px; color: var(--muted); }
+  .wday.hol .lab { color: var(--holiday); letter-spacing: -.5px; white-space: nowrap; }
   .wday.selected { background: var(--field); border-color: var(--antler); }
   .wday.today .dow { color: #4a2c12; background: var(--antler); border-radius: 999px; padding: 0 7px; }
 
@@ -198,6 +205,15 @@ applyTheme();
   .day .tag { font-size: 11px; font-weight: 800; min-height: 14px; }
   .day.office { background: var(--office-cell); color: var(--cream); }
   .day.home { background: var(--sage); color: var(--forest); }
+  /* 공휴일: 붉은 글씨 + 옅은 붉은 바탕, 칸 안에 이름 */
+  .day.hol { background: var(--holiday-cell); color: var(--holiday); }
+  .day.hol .tag { font-size: 10px; letter-spacing: -.6px; line-height: 1.1; word-break: keep-all; text-align: center; }
+  .hol-list { display: grid; gap: 4px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .hol-list[hidden] { display: none; }
+  .hol-row { display: flex; align-items: center; gap: 10px; border: 0; background: transparent; padding: 4px; border-radius: 12px; text-align: left; font-size: 14px; }
+  .hol-row img { width: 34px; height: 34px; border-radius: 10px; flex: none; }
+  .hol-row .hol-date { color: var(--holiday); font-weight: 800; min-width: 66px; }
+  .hol-row .hol-name { font-weight: 700; }
   .day.today .num { background: var(--antler); color: #4a2c12; border-radius: 999px; padding: 0 5px; }
   .day.selected { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--antler); }
   .legend { display: flex; justify-content: center; gap: 20px; margin-top: 14px; font-size: 13px; font-weight: 700; color: var(--muted); }
@@ -289,6 +305,8 @@ applyTheme();
   [data-style="pro"] .picker input, [data-style="pro"] .picker button { background: var(--field) !important; border-radius: 10px; font-weight: 600; }
   [data-style="pro"] .wday { border-radius: 12px; border-width: 1px; }
   [data-style="pro"] .wday img, [data-style="pro"] .legend img { border-radius: 0; }
+  [data-style="pro"] .wday.hol img { border-radius: 8px; }
+  [data-style="pro"] .chip.hol { background: transparent; color: var(--holiday); border-color: var(--holiday); }
   [data-style="pro"] .wday.selected { border-color: var(--text); }
   [data-style="pro"] .wday.today .dow { background: var(--text); color: var(--card); }
   [data-style="pro"] .cal-head button { border-radius: 10px; }
@@ -325,7 +343,7 @@ applyTheme();
   <section class="card hero" id="hero">
     <div class="hero-top">
       <div class="hero-text">
-        <span class="chip" id="chip"></span>
+        <div class="chips"><span class="chip" id="chip"></span><span class="chip hol" id="holChip" hidden></span></div>
         <div class="when" id="when"></div>
         <div class="status" id="status"></div>
         <div class="sub" id="sub"></div>
@@ -357,6 +375,7 @@ applyTheme();
       <button id="next" aria-label="다음 달">›</button>
     </div>
     <div class="grid" id="grid"></div>
+    <div class="hol-list" id="holList" hidden></div>
     <div class="legend">
       <span><img data-moose="office" alt="">출근</span>
       <span><img data-moose="home" alt="">재택</span>
@@ -654,7 +673,47 @@ function pickMessage(type) {
   return text;
 }
 // 아이콘 테마별 무스 그림 경로
-const moose = (name, size, theme = getIconTheme()) => `icons/${theme.id}/moose-${name}-${size}.${theme.ext}`;
+// 테마의 anim 에 pic 이 있으면 그 이름의 그림으로 바꿔서 쓴다(예: office → office-injured)
+const picName = (name, theme) => (theme.anim && theme.anim[name] && theme.anim[name].pic) || name;
+const moose = (name, size, theme = getIconTheme()) => `icons/${theme.id}/moose-${picName(name, theme)}-${size}.${theme.ext}`;
+
+// ── 공휴일 (2026~2027) ────────────────────────────────────
+// 자료: assets\holidays\holidays-2026-2027.json (기준일 2026-12-06). 새 임시공휴일이 생기거나 2028년 자료가 나오면 여기를 고칩니다.
+// 공휴일은 평일이어도 휴무로 표시하고, 출근/재택이 번갈아 가는 순서는 밀지 않습니다.
+// 그림은 icons/holiday/moose-<id>.webp. short 는 달력 칸에 쓰는 짧은 이름.
+const HOLIDAY_KINDS = {
+  'new-year': { name: '신정', msg: '새해에는 산짐승도 새롭게 충전합니다.', dates: '2026-01-01 2027-01-01' },
+  'lunar-new-year': { name: '설날', msg: '떡국 한 그릇, 행복은 두 그릇!', dates: '2026-02-16 2026-02-17 2026-02-18 2027-02-06 2027-02-07 2027-02-08' },
+  'independence-march': { name: '삼일절', msg: '자유와 독립을 위해 헌신한 분들을 기억합니다.', dates: '2026-03-01 2027-03-01' },
+  'labor-day': { name: '노동절', msg: '오늘은 열심히 일한 산짐승에게 휴식을!', dates: '2026-05-01 2027-05-01' },
+  'childrens-day': { name: '어린이날', msg: '오늘만큼은 마음도 동심으로!', dates: '2026-05-05 2027-05-05' },
+  'buddha-birthday': { name: '부처님 오신 날', short: '부처님 오신날', msg: '평온하고 따뜻한 하루를 보내세요.', dates: '2026-05-24 2027-05-13' },
+  'election-day': { name: '선거일', msg: '한 표의 소중함을 기억하는 날.', dates: '2026-06-03' },
+  'memorial-day': { name: '현충일', msg: '나라를 위해 헌신한 분들을 기억합니다.', dates: '2026-06-06 2027-06-06' },
+  'constitution-day': { name: '제헌절', msg: '헌법의 의미와 소중한 권리를 되새깁니다.', dates: '2026-07-17 2027-07-17' },
+  'liberation-day': { name: '광복절', msg: '되찾은 자유의 소중함을 기억합니다.', dates: '2026-08-15 2027-08-15' },
+  'chuseok': { name: '추석', msg: '보름달만큼 풍성한 한가위 보내세요!', dates: '2026-09-24 2026-09-25 2026-09-26 2027-09-14 2027-09-15 2027-09-16' },
+  'foundation-day': { name: '개천절', msg: '우리의 오랜 시작을 기념하는 하루.', dates: '2026-10-03 2027-10-03' },
+  'hangul-day': { name: '한글날', msg: '고운 우리말로 마음을 전하는 날.', dates: '2026-10-09 2027-10-09' },
+  'christmas': { name: '성탄절', msg: '메리 무스마스! 따뜻하고 행복한 하루!', dates: '2026-12-25 2027-12-25' }
+};
+// 대체공휴일: 날짜 → 원래 공휴일
+const SUBSTITUTES = {
+  '2026-03-02': 'independence-march', '2026-05-25': 'buddha-birthday', '2026-08-17': 'liberation-day', '2026-10-05': 'foundation-day',
+  '2027-02-09': 'lunar-new-year', '2027-05-03': 'labor-day', '2027-07-19': 'constitution-day', '2027-08-16': 'liberation-day',
+  '2027-10-04': 'foundation-day', '2027-10-11': 'hangul-day', '2027-12-27': 'christmas'
+};
+const HOLIDAYS = {};
+Object.entries(HOLIDAY_KINDS).forEach(([id, k]) => k.dates.split(' ').forEach(date => {
+  HOLIDAYS[date] = { name: k.name, short: k.short || k.name, msg: k.msg, icon: `icons/holiday/moose-${id}.webp` };
+}));
+Object.entries(SUBSTITUTES).forEach(([date, id]) => {
+  HOLIDAYS[date] = { name: `대체공휴일 (${HOLIDAY_KINDS[id].name})`, short: '대체휴일', msg: '뜻밖의 휴일, 산짐승도 함박웃음!',
+                     icon: 'icons/holiday/moose-substitute-holiday.webp' };
+});
+const holidayOf = (y, m, d) => HOLIDAYS[`${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`] || null;
+// 화면에 보여 줄 근무 형태: 공휴일이면 휴무, 아니면 근무 규칙대로
+const dayType = (y, m, d) => holidayOf(y, m, d) ? 'off' : workType(y, m, d);
 
 function workType(y, m, d) {
   const t = Date.UTC(y, m, d);
@@ -684,7 +743,8 @@ const el = (tag, cls, text) => {
 };
 
 function renderHero() {
-  const type = workType(selected.y, selected.m, selected.d);
+  const type = dayType(selected.y, selected.m, selected.d);
+  const holiday = holidayOf(selected.y, selected.m, selected.d);
   const dow = new Date(selected.y, selected.m, selected.d).getDay();
   const diff = dayDiff(selected, today);
   $('hero').className = 'card hero ' + type;
@@ -692,10 +752,12 @@ function renderHero() {
                         : diff > 0 ? `${diff}일 후` : `${-diff}일 전`;
   $('when').textContent = `${selected.y}년 ${selected.m + 1}월 ${selected.d}일 (${DOW[dow]})`;
   $('status').textContent = LABEL[type];
-  $('sub').textContent = pickMessage(type);
+  $('holChip').hidden = !holiday;
+  $('holChip').textContent = holiday ? holiday.name : '';
+  $('sub').textContent = holiday ? holiday.msg : pickMessage(type);
   $('dateInput').value = iso(selected);
   const img = $('heroImg');
-  const src = moose(IMAGE[type], 480);
+  const src = holiday ? holiday.icon : moose(IMAGE[type], 480);
   if (img.getAttribute('src') !== src) {
     img.src = src;
     img.classList.remove('pop');
@@ -709,7 +771,7 @@ function renderHero() {
 let fxTimer = 0;
 function playFx() {
   const art = $('heroArt');
-  const type = workType(selected.y, selected.m, selected.d);
+  const type = dayType(selected.y, selected.m, selected.d);
   const theme = getIconTheme();
   const anim = theme.anim && theme.anim[type];
   clearTimeout(fxTimer);
@@ -719,7 +781,7 @@ function playFx() {
   // 스프라이트 그림은 배경색이 조금 달라서 카드 색을 그림에 맞춘다
   $('hero').style.background = anim && getStyle() === 'cute' ? anim.bg : '';
   if (anim) {
-    $('heroSprite').style.backgroundImage = `url("icons/${theme.id}/moose-${type}-sprite.jpg")`;
+    $('heroSprite').style.backgroundImage = `url("icons/${theme.id}/moose-${picName(type, theme)}-sprite.jpg")`;
     art.style.setProperty('--dur', anim.dur + 's');
     art.style.setProperty('--loops', anim.loops);
   }
@@ -742,13 +804,14 @@ function renderWeek() {
   const box = $('week');
   box.textContent = '';
   days.forEach((p, i) => {
-    const type = workType(p.y, p.m, p.d);
-    const btn = el('button', 'wday' + (same(p, today) ? ' today' : '') + (same(p, selected) ? ' selected' : ''));
-    btn.setAttribute('aria-label', `${p.m + 1}월 ${p.d}일 ${LABEL[type]}`);
+    const type = dayType(p.y, p.m, p.d);
+    const holiday = holidayOf(p.y, p.m, p.d);
+    const btn = el('button', 'wday' + (holiday ? ' hol' : '') + (same(p, today) ? ' today' : '') + (same(p, selected) ? ' selected' : ''));
+    btn.setAttribute('aria-label', `${p.m + 1}월 ${p.d}일 ${holiday ? holiday.name + ' ' : ''}${LABEL[type]}`);
     const img = el('img');
-    img.src = moose(IMAGE[type], 120);
+    img.src = holiday ? holiday.icon : moose(IMAGE[type], 120);
     img.alt = '';
-    btn.append(el('span', 'dow', DOW[i + 1]), img, el('span', 'lab', LABEL[type]), el('span', 'date', `${p.m + 1}/${p.d}`));
+    btn.append(el('span', 'dow', DOW[i + 1]), img, el('span', 'lab', holiday ? holiday.short : LABEL[type]), el('span', 'date', `${p.m + 1}/${p.d}`));
     btn.addEventListener('click', () => select(p, true));
     box.appendChild(btn);
   });
@@ -762,17 +825,30 @@ function renderCalendar() {
   const first = new Date(view.y, view.m, 1).getDay();
   const days = new Date(view.y, view.m + 1, 0).getDate();
   for (let i = 0; i < first; i++) grid.appendChild(el('div'));
+  const list = $('holList');
+  list.textContent = '';
   for (let d = 1; d <= days; d++) {
     const p = { y: view.y, m: view.m, d };
-    const type = workType(p.y, p.m, p.d);
+    const type = dayType(p.y, p.m, p.d);
+    const holiday = holidayOf(p.y, p.m, p.d);
     const dow = (first + d - 1) % 7;
-    const btn = el('button', 'day ' + type + (dow === 0 ? ' sun' : dow === 6 ? ' sat' : '')
+    const btn = el('button', 'day ' + type + (dow === 0 ? ' sun' : dow === 6 ? ' sat' : '') + (holiday ? ' hol' : '')
       + (same(p, today) ? ' today' : '') + (same(p, selected) ? ' selected' : ''));
-    btn.setAttribute('aria-label', `${p.m + 1}월 ${d}일 ${LABEL[type]}`);
-    btn.append(el('span', 'num', d), el('span', 'tag', type === 'off' ? '' : LABEL[type]));
+    btn.setAttribute('aria-label', `${p.m + 1}월 ${d}일 ${holiday ? holiday.name + ' ' : ''}${LABEL[type]}`);
+    btn.append(el('span', 'num', d), el('span', 'tag', holiday ? holiday.short : type === 'off' ? '' : LABEL[type]));
     btn.addEventListener('click', () => select(p, false));
     grid.appendChild(btn);
+    if (holiday) { // 달력 아래 "이 달의 공휴일" 목록
+      const row = el('button', 'hol-row');
+      const img = el('img');
+      img.src = holiday.icon;
+      img.alt = '';
+      row.append(img, el('span', 'hol-date', `${d}일 (${DOW[dow]})`), el('span', 'hol-name', holiday.name));
+      row.addEventListener('click', () => select(p, false));
+      list.appendChild(row);
+    }
   }
+  list.hidden = !list.children.length;
 }
 
 function select(p, moveView) {
@@ -791,7 +867,8 @@ function shiftMonth(delta) {
 
 // 카드를 누르면: 다른 한마디로 바꾸고, 평일은 움직임 효과도 다시 재생
 document.querySelector('.hero-top').addEventListener('click', () => {
-  const type = workType(selected.y, selected.m, selected.d);
+  if (holidayOf(selected.y, selected.m, selected.d)) return; // 공휴일 한마디는 그날에 맞춘 한 가지
+  const type = dayType(selected.y, selected.m, selected.d);
   $('sub').textContent = pickMessage(type);
   if (type !== 'off') playFx();
 });
