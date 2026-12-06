@@ -104,6 +104,8 @@ applyTheme();
   .chip[hidden] { display: none; }
   .when { font-size: 14px; margin-top: 10px; opacity: .85; }
   .status { font-size: 48px; font-weight: 900; letter-spacing: -1px; line-height: 1.15; }
+  .status.hol { white-space: nowrap; line-height: 58px; letter-spacing: -.5px; }
+  .hero.off .status.hol, :root[data-theme="dark"] .hero.off .status.hol, :root[data-style="pro"] .hero.off .status.hol { color: var(--holiday); }
   .sub { font-size: 14px; opacity: .85; word-break: keep-all; }
   .hero-art { position: relative; width: 132px; height: 132px; flex: none; }
   .hero-img { width: 100%; height: 100%; border-radius: 26px; }
@@ -751,9 +753,17 @@ function renderHero() {
   $('chip').textContent = diff === 0 ? '오늘' : diff === 1 ? '내일' : diff === -1 ? '어제'
                         : diff > 0 ? `${diff}일 후` : `${-diff}일 전`;
   $('when').textContent = `${selected.y}년 ${selected.m + 1}월 ${selected.d}일 (${DOW[dow]})`;
-  $('status').textContent = LABEL[type];
+  // 공휴일이면 큰 글씨 자리에 공휴일 이름을 쓰고(대체공휴일은 "대체공휴일"), 이름표에는 휴무임을 적는다.
+  // 이름이 길면 한 줄에 들어가도록 글씨를 줄인다(좁은 폰 기준 약 150px).
+  const big = holiday ? holiday.name.replace(/ \(.*\)$/, '') : LABEL[type];
+  const status = $('status');
+  status.textContent = big;
+  status.classList.toggle('hol', !!holiday);
+  const width = big.replace(/ /g, '').length + (big.split(' ').length - 1) * 0.3;
+  status.style.fontSize = holiday ? Math.min(getStyle() === 'pro' ? 42 : 48, Math.floor(150 / width)) + 'px' : '';
+  const origin = holiday && / \((.*)\)$/.exec(holiday.name);
   $('holChip').hidden = !holiday;
-  $('holChip').textContent = holiday ? holiday.name : '';
+  $('holChip').textContent = holiday ? (origin ? `휴무 · ${origin[1]} 대체` : '휴무') : '';
   $('sub').textContent = holiday ? holiday.msg : pickMessage(type);
   $('dateInput').value = iso(selected);
   const img = $('heroImg');
