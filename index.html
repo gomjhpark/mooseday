@@ -472,7 +472,7 @@ applyTheme();
 
     <h3>앱 정보</h3>
     <p class="about">MooseDay v1.1 <span>(2026.12.07)</span><br>Made by Director Park<br><span>문의</span> <a href="mailto:mcpzzang@skoph.com">mcpzzang@skoph.com</a></p>
-    <p class="note">날씨: <a href="https://open-meteo.com/" target="_blank" rel="noopener" style="color:inherit">Open-Meteo</a> 예보. 위치는 약 1km 단위로 줄인 좌표만 날씨와 지역 이름을 받아오는 데 쓰이고, 어디에도 따로 저장하지 않습니다.</p>
+    <p class="note">날씨: <a href="https://open-meteo.com/" target="_blank" rel="noopener" style="color:inherit">Open-Meteo</a> 예보(서울 기준).</p>
     <p class="note">방문 수는 쿠키 없이 익명으로만 집계합니다(GoatCounter).</p>
   </div>
 </div>
@@ -976,55 +976,30 @@ function wxIcon(kind) {
 }
 
 // ── 날씨 데이터 ───────────────────────────────────────────
-// 기기 위치(허용하지 않으면 서울)의 지금 날씨와 16일 예보를 Open-Meteo 에서 받아 온다. 30분마다 새로 받고,
+// 서울의 지금 날씨와 16일 예보를 Open-Meteo 에서 받아 온다(위치는 묻지 않고 서울로 고정). 30분마다 새로 받고,
 // 받은 값은 기기에 저장해 두었다가 오프라인이거나 다시 열 때 먼저 보여 준다.
 const WX_TTL = 30 * 60000;
 const SEOUL = { lat: 37.57, lon: 126.98, place: '서울' };
 let wx = null;
 try { wx = JSON.parse(localStorage.getItem('wx')); } catch (e) {}
-if (!wx || !wx.data || !wx.data.daily || !wx.data.daily.time) wx = null;
+// 예전 버전이 저장한 다른 지역 값은 버린다
+if (!wx || wx.lat !== SEOUL.lat || wx.lon !== SEOUL.lon || !wx.data || !wx.data.daily || !wx.data.daily.time) wx = null;
 
-const locate = () => new Promise((ok, fail) => {
-  if (!navigator.geolocation) return fail();
-  navigator.geolocation.getCurrentPosition(
-    p => ok({ lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2) }), // 약 1km 단위로만 사용
-    fail, { maximumAge: 10 * 60000, timeout: 8000 });
-});
-const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
-
-// 한 위치의 날씨(와 필요하면 지역 이름)를 받아 화면에 반영. 나중에 시작한 요청이 있으면 늦게 온 답은 버린다.
-let wxSeq = 0;
-async function loadWeather(loc, mine) {
-  const seq = ++wxSeq;
-  try {
-    let place = loc.place || (wx && wx.lat === loc.lat && wx.lon === loc.lon && wx.place) || '';
-    const q = `latitude=${loc.lat}&longitude=${loc.lon}`;
-    const [data, geo] = await Promise.all([
-      getJSON(`https://api.open-meteo.com/v1/forecast?${q}&current=temperature_2m,weather_code,is_day`
-        + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=16'),
-      place ? null : getJSON(`https://api.bigdatacloud.net/data/reverse-geocode-client?${q}&localityLanguage=ko`).catch(() => null)
-    ]);
-    if (!data.daily || !data.daily.time) throw new Error('no data');
-    if (seq !== wxSeq) return;
-    if (geo) place = geo.locality || geo.city || geo.principalSubdivision || '';
-    wx = { t: Date.now(), lat: loc.lat, lon: loc.lon, mine, place, data };
-    save('wx', JSON.stringify(wx));
-  } catch (e) { // 오프라인 등: 저장해 둔 값을 그대로 둔다
-    if (seq !== wxSeq) return;
-  }
-  renderWeather();
-}
-
-// asked = 날씨 이름표를 눌러서 직접 새로 고친 경우(30분이 안 지났어도 다시 받는다)
-// 위치 권한 창에 답하기 전이나 위치를 못 받는 동안에도 날씨가 보이도록,
-// 먼저 지난번 위치(없으면 서울)로 받아서 보여 주고 위치가 오면 그 지역으로 바꾼다.
 let wxAt = 0;
-function refreshWeather(asked) {
-  if (!asked && ((wx && Date.now() - wx.t < WX_TTL) || Date.now() - wxAt < 10000)) return;
+async function refreshWeather() {
+  if ((wx && Date.now() - wx.t < WX_TTL) || Date.now() - wxAt < 10000) return;
   wxAt = Date.now();
-  const mine = !!(wx && wx.mine);
-  loadWeather(mine ? { lat: wx.lat, lon: wx.lon } : SEOUL, mine);
-  locate().then(loc => loadWeather(loc, true), () => {});
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${SEOUL.lat}&longitude=${SEOUL.lon}`
+      + '&current=temperature_2m,weather_code,is_day'
+      + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=16');
+    if (!r.ok) throw new Error(r.status);
+    const data = await r.json();
+    if (!data.daily || !data.daily.time) throw new Error('no data');
+    wx = { t: Date.now(), lat: SEOUL.lat, lon: SEOUL.lon, data };
+    save('wx', JSON.stringify(wx));
+  } catch (e) {} // 오프라인 등: 저장해 둔 값을 그대로 둔다
+  renderWeather();
 }
 
 // 고른 날짜의 날씨: 오늘이면 지금 날씨, 다른 날이면 그날 예보. 예보 범위(보름쯤) 밖이면 null
@@ -1059,9 +1034,8 @@ function renderWeather() {
 }
 // 날씨 이름표를 누르면 한마디 자리에 보여 주는 자세한 날씨
 function weatherDetail(w) {
-  const place = wx.place || (wx.mine ? '내 위치' : '서울');
   const day = w.live ? `지금 ${w.temp}` : same(selected, today) ? '오늘 예보' : `${selected.m + 1}월 ${selected.d}일 예보`;
-  return [wx.mine ? place : place + ' (위치 꺼짐)', `${day} ${w.text}`, w.lo && `최저 ${w.lo} / 최고 ${w.hi}`, w.rain].filter(Boolean).join(' · ');
+  return [SEOUL.place, `${day} ${w.text}`, w.lo && `최저 ${w.lo} / 최고 ${w.hi}`, w.rain].filter(Boolean).join(' · ');
 }
 
 function select(p, moveView) {
@@ -1116,7 +1090,7 @@ $('wxChip').addEventListener('click', e => {
   e.stopPropagation(); // 카드 누르기(한마디 바꾸기)와 겹치지 않게
   const w = weatherOf();
   if (w) $('sub').textContent = weatherDetail(w);
-  if (!wx || !wx.mine || Date.now() - wx.t > WX_TTL) refreshWeather(true); // 위치를 못 받았던 경우 다시 시도
+  refreshWeather();
 });
 
 // ── 설정 팝업 ─────────────────────────────────────────────
