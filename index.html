@@ -991,7 +991,7 @@ const SEOUL = { lat: 37.57, lon: 126.98, place: '서울' };
 let wx = null;
 try { wx = JSON.parse(localStorage.getItem('wx')); } catch (e) {}
 if (!wx || !wx.data || !wx.data.daily || !wx.data.daily.time) wx = null;
-let wxBusy = false, wxNote = '';
+let wxNote = '';
 
 const locate = () => new Promise((ok, fail) => {
   if (!navigator.geolocation) return fail();
@@ -1001,20 +1001,12 @@ const locate = () => new Promise((ok, fail) => {
 });
 const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
 
-// asked = 지역 이름표를 눌러서 직접 새로 고친 경우(30분이 안 지났어도 다시 받는다)
-async function refreshWeather(asked) {
-  if (wxBusy || (!asked && wx && Date.now() - wx.t < WX_TTL)) return;
-  wxBusy = true;
-  wxNote = '';
+// 한 위치의 날씨(와 필요하면 지역 이름)를 받아 화면에 반영. 나중에 시작한 요청이 있으면 늦게 온 답은 버린다.
+let wxSeq = 0;
+async function loadWeather(loc, mine, asked) {
+  const seq = ++wxSeq;
   $('wxPlace').classList.add('busy');
   try {
-    let loc, mine = true;
-    try { loc = await locate(); }
-    catch (e) { // 위치를 못 받으면 지난번 위치, 그것도 없으면 서울
-      mine = !!(wx && wx.mine);
-      loc = mine ? { lat: wx.lat, lon: wx.lon } : SEOUL;
-      if (asked) wxNote = '위치를 가져오지 못했어요. 브라우저의 위치 권한을 확인해 주세요.';
-    }
     let place = loc.place || (wx && wx.lat === loc.lat && wx.lon === loc.lon && wx.place) || '';
     const q = `latitude=${loc.lat}&longitude=${loc.lon}`;
     const [data, geo] = await Promise.all([
@@ -1023,15 +1015,31 @@ async function refreshWeather(asked) {
       place ? null : getJSON(`https://api.bigdatacloud.net/data/reverse-geocode-client?${q}&localityLanguage=ko`).catch(() => null)
     ]);
     if (!data.daily || !data.daily.time) throw new Error('no data');
+    if (seq !== wxSeq) return;
     if (geo) place = geo.locality || geo.city || geo.principalSubdivision || '';
     wx = { t: Date.now(), lat: loc.lat, lon: loc.lon, mine, place, data };
     save('wx', JSON.stringify(wx));
   } catch (e) { // 오프라인 등: 저장해 둔 값을 그대로 둔다
+    if (seq !== wxSeq) return;
     if (asked && !wxNote) wxNote = '날씨를 새로 받지 못했어요. 잠시 뒤에 다시 눌러 주세요.';
   }
-  wxBusy = false;
   $('wxPlace').classList.remove('busy');
   renderWeather();
+}
+
+// asked = 지역 이름표를 눌러서 직접 새로 고친 경우(30분이 안 지났어도 다시 받는다)
+// 위치 권한 창에 답하기 전이나 위치를 못 받는 동안에도 날씨가 보이도록,
+// 먼저 지난번 위치(없으면 서울)로 받아서 보여 주고 위치가 오면 그 지역으로 바꾼다.
+let wxAt = 0;
+function refreshWeather(asked) {
+  if (!asked && ((wx && Date.now() - wx.t < WX_TTL) || Date.now() - wxAt < 10000)) return;
+  wxAt = Date.now();
+  wxNote = '';
+  const mine = !!(wx && wx.mine);
+  loadWeather(mine ? { lat: wx.lat, lon: wx.lon } : SEOUL, mine, asked);
+  locate().then(
+    loc => loadWeather(loc, true, asked),
+    () => { if (asked) { wxNote = '위치를 가져오지 못했어요. 브라우저의 위치 권한을 확인해 주세요.'; renderWeather(); } });
 }
 
 // 고른 날짜의 날씨: 오늘이면 지금 날씨, 다른 날이면 그날 예보(예보 범위 밖이면 안내만)
