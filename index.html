@@ -174,29 +174,32 @@ applyTheme();
   .hero.office .picker input, .hero.office .picker button { background: rgba(247, 236, 212, .16); }
   .hero.home .picker input, .hero.home .picker button { background: rgba(255, 253, 246, .55); }
 
-  /* 날씨 카드: 움직이는 아이콘 + 기온 + 지역 */
-  .weather { display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 16px; }
-  .weather[hidden] { display: none; }
+  /* 날씨: 위쪽 카드 안에 넣는다. 큰 글씨(출근·재택·휴무) 옆에 움직이는 아이콘, 이름표 줄에 기온 */
+  .status-row { display: flex; align-items: center; gap: 8px; }
   .wx-icon {
-    width: 62px; height: 62px; flex: none;
+    width: 46px; height: 46px; flex: none;
     --sun: #f0b469; --cloud: #c3cfbb; --cloud-dark: #98a798; --rain: #6b93c9; --snow: #9cc0e4; --bolt: #f2b632;
   }
   :root[data-theme="dark"] .wx-icon { --cloud: #a9b8a6; --cloud-dark: #7d8f80; --rain: #8fb4e6; --snow: #eef4fb; }
+  /* 초록 카드(출근)·연두 카드(재택) 위에서도 잘 보이는 색 */
+  :root[data-style="cute"] .hero.office .wx-icon { --cloud: #d3dfcf; --cloud-dark: #94a994; --rain: #9cc2f0; --snow: #ffffff; }
+  :root[data-style="cute"] .hero.home .wx-icon { --sun: #fff0b0; --cloud: #fffdf6; --cloud-dark: #5d7d60; --rain: #3f6fb5; --snow: #ffffff; --bolt: #ffe45c; }
   .wx-icon svg { display: block; width: 100%; height: 100%; overflow: visible; }
-  .weather.none .wx-icon { display: none; }
-  .wx-body { flex: 1; min-width: 0; }
-  .wx-line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
-  .wx-temp { font-size: 26px; font-weight: 900; letter-spacing: -.5px; white-space: nowrap; }
-  .wx-desc { font-size: 15px; font-weight: 800; }
-  .wx-meta { font-size: 12px; color: var(--muted); margin-top: 2px; word-break: keep-all; }
-  .wx-place {
-    align-self: flex-start; flex: none; max-width: 38%; display: flex; align-items: center; gap: 3px;
-    border: 0; border-radius: 999px; background: var(--field); padding: 5px 10px 5px 7px;
-    font-size: 12px; font-weight: 700; color: var(--muted);
+  .wx-icon:empty, .status-row.hol .wx-icon { display: none; }
+  .chip.wx-chip {
+    display: inline-flex; align-items: center; gap: 4px; border: 0; font-family: inherit; line-height: inherit;
+    background: var(--field); color: inherit; white-space: nowrap;
   }
-  .wx-place span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .wx-place svg { width: 13px; height: 13px; flex: none; }
-  .wx-place.busy { opacity: .5; }
+  .chip.wx-chip[hidden] { display: none; }
+  .hero.office .chip.wx-chip { background: rgba(247, 236, 212, .16); }
+  .hero.home .chip.wx-chip { background: rgba(255, 253, 246, .55); }
+  .wx-chip .wx-icon { width: 16px; height: 16px; display: none; }
+  .hero-text.mini .wx-chip .wx-icon { display: block; }
+  /* 좁은 화면: 큰 아이콘 자리가 없으니 이름표 안의 작은 아이콘으로 */
+  @media (max-width: 359px) {
+    .status-row .wx-icon { display: none; }
+    .wx-chip .wx-icon { display: block; }
+  }
 
   .wx-sun, .wx-moon, .wx-star { fill: var(--sun); }
   .wx-sun { transform-box: fill-box; transform-origin: center; animation: wx-pulse 2.4s ease-in-out infinite alternate; }
@@ -357,9 +360,7 @@ applyTheme();
   [data-style="pro"] .hero-img { border-radius: 22px; animation: none; }
   [data-style="pro"] .hero-sprite { border-radius: 22px; }
   [data-style="pro"] .picker input, [data-style="pro"] .picker button { background: var(--field) !important; border-radius: 10px; font-weight: 600; }
-  [data-style="pro"] .wx-temp { font-weight: 800; }
-  [data-style="pro"] .wx-desc { font-weight: 700; }
-  [data-style="pro"] .wx-place { border-radius: 8px; }
+  [data-style="pro"] .chip.wx-chip { background: transparent !important; color: var(--text); }
   [data-style="pro"] .wday { border-radius: 12px; border-width: 1px; }
   [data-style="pro"] .wday img, [data-style="pro"] .legend img { border-radius: 0; }
   [data-style="pro"] .wday.hol img { border-radius: 8px; }
@@ -400,9 +401,9 @@ applyTheme();
   <section class="card hero" id="hero">
     <div class="hero-top">
       <div class="hero-text">
-        <div class="chips"><span class="chip" id="chip"></span><span class="chip hol" id="holChip" hidden></span></div>
+        <div class="chips"><span class="chip" id="chip"></span><span class="chip hol" id="holChip" hidden></span><button class="chip wx-chip" id="wxChip" hidden><span class="wx-icon" id="wxMini" aria-hidden="true"></span><span id="wxText"></span></button></div>
         <div class="when" id="when"></div>
-        <div class="status" id="status"></div>
+        <div class="status-row" id="statusRow"><div class="status" id="status"></div><div class="wx-icon" id="wxIcon" aria-hidden="true"></div></div>
         <div class="sub" id="sub"></div>
       </div>
       <div class="hero-art" id="heroArt">
@@ -418,18 +419,6 @@ applyTheme();
       <input type="date" id="dateInput" aria-label="확인할 날짜">
       <button id="todayBtn">오늘</button>
     </div>
-  </section>
-
-  <section class="card weather" id="weather" aria-label="날씨" hidden>
-    <div class="wx-icon" id="wxIcon" aria-hidden="true"></div>
-    <div class="wx-body">
-      <div class="wx-line"><span class="wx-temp" id="wxTemp"></span><span class="wx-desc" id="wxDesc"></span></div>
-      <div class="wx-meta" id="wxMeta"></div>
-    </div>
-    <button class="wx-place" id="wxPlace" aria-label="내 위치로 날씨 새로 고침">
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
-      <span id="wxPlaceName"></span>
-    </button>
   </section>
 
   <section class="card">
@@ -827,6 +816,8 @@ function renderHero() {
   const status = $('status');
   status.textContent = big;
   status.classList.toggle('hol', !!holiday);
+  $('statusRow').classList.toggle('hol', !!holiday); // 공휴일 이름은 길어서 큰 날씨 아이콘 대신 이름표 안의 작은 아이콘을 쓴다
+  status.parentNode.parentNode.classList.toggle('mini', !!holiday);
   const width = big.replace(/ /g, '').length + (big.split(' ').length - 1) * 0.3;
   status.style.fontSize = holiday ? Math.min(getStyle() === 'pro' ? 42 : 48, Math.floor(150 / width)) + 'px' : '';
   const origin = holiday && / \((.*)\)$/.exec(holiday.name);
@@ -991,7 +982,6 @@ const SEOUL = { lat: 37.57, lon: 126.98, place: '서울' };
 let wx = null;
 try { wx = JSON.parse(localStorage.getItem('wx')); } catch (e) {}
 if (!wx || !wx.data || !wx.data.daily || !wx.data.daily.time) wx = null;
-let wxNote = '';
 
 const locate = () => new Promise((ok, fail) => {
   if (!navigator.geolocation) return fail();
@@ -1003,9 +993,8 @@ const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(r.statu
 
 // 한 위치의 날씨(와 필요하면 지역 이름)를 받아 화면에 반영. 나중에 시작한 요청이 있으면 늦게 온 답은 버린다.
 let wxSeq = 0;
-async function loadWeather(loc, mine, asked) {
+async function loadWeather(loc, mine) {
   const seq = ++wxSeq;
-  $('wxPlace').classList.add('busy');
   try {
     let place = loc.place || (wx && wx.lat === loc.lat && wx.lon === loc.lon && wx.place) || '';
     const q = `latitude=${loc.lat}&longitude=${loc.lon}`;
@@ -1021,60 +1010,57 @@ async function loadWeather(loc, mine, asked) {
     save('wx', JSON.stringify(wx));
   } catch (e) { // 오프라인 등: 저장해 둔 값을 그대로 둔다
     if (seq !== wxSeq) return;
-    if (asked && !wxNote) wxNote = '날씨를 새로 받지 못했어요. 잠시 뒤에 다시 눌러 주세요.';
   }
-  $('wxPlace').classList.remove('busy');
   renderWeather();
 }
 
-// asked = 지역 이름표를 눌러서 직접 새로 고친 경우(30분이 안 지났어도 다시 받는다)
+// asked = 날씨 이름표를 눌러서 직접 새로 고친 경우(30분이 안 지났어도 다시 받는다)
 // 위치 권한 창에 답하기 전이나 위치를 못 받는 동안에도 날씨가 보이도록,
 // 먼저 지난번 위치(없으면 서울)로 받아서 보여 주고 위치가 오면 그 지역으로 바꾼다.
 let wxAt = 0;
 function refreshWeather(asked) {
   if (!asked && ((wx && Date.now() - wx.t < WX_TTL) || Date.now() - wxAt < 10000)) return;
   wxAt = Date.now();
-  wxNote = '';
   const mine = !!(wx && wx.mine);
-  loadWeather(mine ? { lat: wx.lat, lon: wx.lon } : SEOUL, mine, asked);
-  locate().then(
-    loc => loadWeather(loc, true, asked),
-    () => { if (asked) { wxNote = '위치를 가져오지 못했어요. 브라우저의 위치 권한을 확인해 주세요.'; renderWeather(); } });
+  loadWeather(mine ? { lat: wx.lat, lon: wx.lon } : SEOUL, mine);
+  locate().then(loc => loadWeather(loc, true), () => {});
 }
 
-// 고른 날짜의 날씨: 오늘이면 지금 날씨, 다른 날이면 그날 예보(예보 범위 밖이면 안내만)
-function renderWeather() {
-  const card = $('weather');
-  card.hidden = !wx;
-  if (!wx) return;
+// 고른 날짜의 날씨: 오늘이면 지금 날씨, 다른 날이면 그날 예보. 예보 범위(보름쯤) 밖이면 null
+function weatherOf() {
+  if (!wx) return null;
   const d = wx.data.daily, cur = wx.data.current;
   const i = d.time.indexOf(iso(selected));
   const live = !!cur && same(selected, today) && Date.now() - wx.t < 3 * 3600000;
+  if (i < 0 && !live) return null;
   const r = v => String(Math.round(v) || 0);
-  const icon = $('wxIcon');
-  $('wxPlaceName').textContent = wx.place || (wx.mine ? '내 위치' : '서울');
-  card.classList.toggle('none', i < 0 && !live);
-  if (i < 0 && !live) {
-    icon.textContent = '';
-    icon.dataset.kind = '';
-    $('wxTemp').textContent = '';
-    $('wxDesc').textContent = '예보가 없는 날짜예요';
-    $('wxMeta').textContent = wxNote || '날씨 예보는 오늘부터 보름 정도까지만 나와요.';
-    return;
-  }
   const code = live ? cur.weather_code : d.weather_code[i];
-  const kind = wxKind(code, live && !cur.is_day);
-  if (icon.dataset.kind !== kind) { icon.innerHTML = wxIcon(kind); icon.dataset.kind = kind; } // 같은 그림이면 움직임을 끊지 않는다
-  icon.classList.toggle('heavy', WX_HEAVY.includes(code));
   const hasRange = i >= 0 && d.temperature_2m_max[i] != null && d.temperature_2m_min[i] != null;
-  const lo = hasRange ? r(d.temperature_2m_min[i]) : '', hi = hasRange ? r(d.temperature_2m_max[i]) : '';
-  const rain = i >= 0 && d.precipitation_probability_max && d.precipitation_probability_max[i] != null
-    ? `강수 ${d.precipitation_probability_max[i]}%` : '';
-  $('wxTemp').textContent = live ? r(cur.temperature_2m) + '°' : hasRange ? `${lo}° / ${hi}°` : '';
-  $('wxDesc').textContent = WX_TEXT[code] || '';
-  const day = same(selected, today) ? '오늘 예보' : `${selected.m + 1}월 ${selected.d}일 예보`;
-  $('wxMeta').textContent = wxNote
-    || (live ? ['지금', hasRange ? `최저 ${lo}° · 최고 ${hi}°` : '', rain] : [day, rain]).filter(Boolean).join(' · ');
+  const rain = i >= 0 && d.precipitation_probability_max ? d.precipitation_probability_max[i] : null;
+  return {
+    live, code, kind: wxKind(code, live && !cur.is_day), text: WX_TEXT[code] || '',
+    temp: live ? r(cur.temperature_2m) + '°' : '',
+    lo: hasRange ? r(d.temperature_2m_min[i]) + '°' : '', hi: hasRange ? r(d.temperature_2m_max[i]) + '°' : '',
+    rain: rain != null ? `강수 ${rain}%` : ''
+  };
+}
+function renderWeather() {
+  const w = weatherOf();
+  $('wxChip').hidden = !w;
+  [$('wxIcon'), $('wxMini')].forEach(icon => {
+    const kind = w ? w.kind : '';
+    if (icon.dataset.kind !== kind) { icon.innerHTML = w ? wxIcon(kind) : ''; icon.dataset.kind = kind; } // 같은 그림이면 움직임을 끊지 않는다
+    icon.classList.toggle('heavy', !!w && WX_HEAVY.includes(w.code));
+  });
+  if (!w) return;
+  $('wxText').textContent = `${w.live ? w.temp : w.lo && `${w.lo}/${w.hi}`} ${w.text}`.trim();
+  $('wxChip').setAttribute('aria-label', '날씨 ' + weatherDetail(w));
+}
+// 날씨 이름표를 누르면 한마디 자리에 보여 주는 자세한 날씨
+function weatherDetail(w) {
+  const place = wx.place || (wx.mine ? '내 위치' : '서울');
+  const day = w.live ? `지금 ${w.temp}` : same(selected, today) ? '오늘 예보' : `${selected.m + 1}월 ${selected.d}일 예보`;
+  return [wx.mine ? place : place + ' (위치 꺼짐)', `${day} ${w.text}`, w.lo && `최저 ${w.lo} / 최고 ${w.hi}`, w.rain].filter(Boolean).join(' · ');
 }
 
 function select(p, moveView) {
@@ -1125,7 +1111,12 @@ document.addEventListener('visibilitychange', () => {
   if (!same(n, today)) { today = n; select(today, true); }
   refreshWeather();
 });
-$('wxPlace').addEventListener('click', () => refreshWeather(true));
+$('wxChip').addEventListener('click', e => {
+  e.stopPropagation(); // 카드 누르기(한마디 바꾸기)와 겹치지 않게
+  const w = weatherOf();
+  if (w) $('sub').textContent = weatherDetail(w);
+  if (!wx || !wx.mine || Date.now() - wx.t > WX_TTL) refreshWeather(true); // 위치를 못 받았던 경우 다시 시도
+});
 
 // ── 설정 팝업 ─────────────────────────────────────────────
 const save = (key, value) => { try { localStorage.setItem(key, value); } catch (err) {} };
