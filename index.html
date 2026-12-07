@@ -473,6 +473,7 @@ applyTheme();
     <h3>앱 정보</h3>
     <p class="about">MooseDay v1.1 <span>(2026.12.07)</span><br>Made by Director Park<br><span>문의</span> <a href="mailto:mcpzzang@skoph.com">mcpzzang@skoph.com</a></p>
     <p class="note">날씨: <a href="https://open-meteo.com/" target="_blank" rel="noopener" style="color:inherit">Open-Meteo</a> 예보. 위치는 약 1km 단위로 줄인 좌표만 날씨와 지역 이름을 받아오는 데 쓰이고, 어디에도 따로 저장하지 않습니다.</p>
+    <p class="note">방문 수는 쿠키 없이 익명으로만 집계합니다(GoatCounter).</p>
   </div>
 </div>
 
@@ -1214,5 +1215,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 </script>
+<!-- 방문 수 집계(GoatCounter): 쿠키 없이 익명으로 방문 횟수만 센다 -->
+<script data-goatcounter="https://gomjhpark.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
