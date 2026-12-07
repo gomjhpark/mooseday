@@ -174,6 +174,58 @@ applyTheme();
   .hero.office .picker input, .hero.office .picker button { background: rgba(247, 236, 212, .16); }
   .hero.home .picker input, .hero.home .picker button { background: rgba(255, 253, 246, .55); }
 
+  /* 날씨 카드: 움직이는 아이콘 + 기온 + 지역 */
+  .weather { display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 16px; }
+  .weather[hidden] { display: none; }
+  .wx-icon {
+    width: 62px; height: 62px; flex: none;
+    --sun: #f0b469; --cloud: #c3cfbb; --cloud-dark: #98a798; --rain: #6b93c9; --snow: #9cc0e4; --bolt: #f2b632;
+  }
+  :root[data-theme="dark"] .wx-icon { --cloud: #a9b8a6; --cloud-dark: #7d8f80; --rain: #8fb4e6; --snow: #eef4fb; }
+  .wx-icon svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .weather.none .wx-icon { display: none; }
+  .wx-body { flex: 1; min-width: 0; }
+  .wx-line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+  .wx-temp { font-size: 26px; font-weight: 900; letter-spacing: -.5px; white-space: nowrap; }
+  .wx-desc { font-size: 15px; font-weight: 800; }
+  .wx-meta { font-size: 12px; color: var(--muted); margin-top: 2px; word-break: keep-all; }
+  .wx-place {
+    align-self: flex-start; flex: none; max-width: 38%; display: flex; align-items: center; gap: 3px;
+    border: 0; border-radius: 999px; background: var(--field); padding: 5px 10px 5px 7px;
+    font-size: 12px; font-weight: 700; color: var(--muted);
+  }
+  .wx-place span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wx-place svg { width: 13px; height: 13px; flex: none; }
+  .wx-place.busy { opacity: .5; }
+
+  .wx-sun, .wx-moon, .wx-star { fill: var(--sun); }
+  .wx-sun { transform-box: fill-box; transform-origin: center; animation: wx-pulse 2.4s ease-in-out infinite alternate; }
+  .wx-rays { stroke: var(--sun); stroke-width: 3; stroke-linecap: round; transform-box: fill-box; transform-origin: center; animation: wx-spin 10s linear infinite; }
+  .wx-moon { transform-box: fill-box; transform-origin: center; animation: wx-rock 3.6s ease-in-out infinite alternate; }
+  .wx-star { animation: wx-twinkle 1.6s ease-in-out infinite alternate; }
+  .wx-cloud { fill: var(--cloud); animation: wx-drift 3.2s ease-in-out infinite alternate; }
+  .wx-cloud.dark { fill: var(--cloud-dark); }
+  .wx-cloud.back { opacity: .6; animation-duration: 4.6s; animation-direction: alternate-reverse; }
+  .wx-drop { stroke: var(--rain); stroke-width: 3; stroke-linecap: round; animation: wx-fall .95s linear infinite; }
+  .heavy .wx-drop { animation-duration: .55s; }
+  .wx-flake { fill: var(--snow); animation: wx-snow 2.4s linear infinite; }
+  .heavy .wx-flake { animation-duration: 1.5s; }
+  .wx-bolt { fill: var(--bolt); animation: wx-flash 2.2s linear infinite; }
+  .wx-fog { stroke: var(--cloud-dark); stroke-width: 4; stroke-linecap: round; animation: wx-drift 2.8s ease-in-out infinite alternate; }
+  .wx-fog.f2 { animation-direction: alternate-reverse; }
+  @keyframes wx-spin { to { transform: rotate(360deg); } }
+  @keyframes wx-pulse { from { transform: scale(.94); } to { transform: scale(1.05); } }
+  @keyframes wx-rock { from { transform: rotate(-9deg); } to { transform: rotate(7deg); } }
+  @keyframes wx-twinkle { from { opacity: .2; } to { opacity: 1; } }
+  @keyframes wx-drift { from { transform: translateX(-2.5px); } to { transform: translateX(2.5px); } }
+  @keyframes wx-fall { 0% { transform: translate(2px, -6px); opacity: 0; } 25% { opacity: 1; } 75% { opacity: 1; } 100% { transform: translate(-2px, 9px); opacity: 0; } }
+  @keyframes wx-snow {
+    0% { transform: translate(0, -7px); opacity: 0; } 20% { opacity: 1; } 50% { transform: translate(3px, 2px); }
+    80% { opacity: 1; } 100% { transform: translate(-1px, 11px); opacity: 0; }
+  }
+  @keyframes wx-flash { 0%, 40%, 52%, 64%, 100% { opacity: 1; } 46%, 58% { opacity: .15; } }
+  @media (prefers-reduced-motion: reduce) { .wx-icon * { animation: none !important; } }
+
   /* 한 주 보기 */
   .week-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
   .week-head span { font-size: 12px; color: var(--muted); }
@@ -305,6 +357,9 @@ applyTheme();
   [data-style="pro"] .hero-img { border-radius: 22px; animation: none; }
   [data-style="pro"] .hero-sprite { border-radius: 22px; }
   [data-style="pro"] .picker input, [data-style="pro"] .picker button { background: var(--field) !important; border-radius: 10px; font-weight: 600; }
+  [data-style="pro"] .wx-temp { font-weight: 800; }
+  [data-style="pro"] .wx-desc { font-weight: 700; }
+  [data-style="pro"] .wx-place { border-radius: 8px; }
   [data-style="pro"] .wday { border-radius: 12px; border-width: 1px; }
   [data-style="pro"] .wday img, [data-style="pro"] .legend img { border-radius: 0; }
   [data-style="pro"] .wday.hol img { border-radius: 8px; }
@@ -365,6 +420,18 @@ applyTheme();
     </div>
   </section>
 
+  <section class="card weather" id="weather" aria-label="날씨" hidden>
+    <div class="wx-icon" id="wxIcon" aria-hidden="true"></div>
+    <div class="wx-body">
+      <div class="wx-line"><span class="wx-temp" id="wxTemp"></span><span class="wx-desc" id="wxDesc"></span></div>
+      <div class="wx-meta" id="wxMeta"></div>
+    </div>
+    <button class="wx-place" id="wxPlace" aria-label="내 위치로 날씨 새로 고침">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+      <span id="wxPlaceName"></span>
+    </button>
+  </section>
+
   <section class="card">
     <div class="week-head"><h2 id="weekTitle"></h2><span id="weekRange"></span></div>
     <div class="week" id="week"></div>
@@ -415,7 +482,8 @@ applyTheme();
     <button class="link" id="baseReset">처음 설정으로 되돌리기</button>
 
     <h3>앱 정보</h3>
-    <p class="about">MooseDay v1.0 <span>(2026.12.06)</span><br>Made by Director Park<br><span>문의</span> <a href="mailto:mcpzzang@skoph.com">mcpzzang@skoph.com</a></p>
+    <p class="about">MooseDay v1.1 <span>(2026.12.07)</span><br>Made by Director Park<br><span>문의</span> <a href="mailto:mcpzzang@skoph.com">mcpzzang@skoph.com</a></p>
+    <p class="note">날씨: <a href="https://open-meteo.com/" target="_blank" rel="noopener" style="color:inherit">Open-Meteo</a> 예보. 위치는 약 1km 단위로 줄인 좌표만 날씨와 지역 이름을 받아오는 데 쓰이고, 어디에도 따로 저장하지 않습니다.</p>
   </div>
 </div>
 
@@ -861,10 +929,151 @@ function renderCalendar() {
   list.hidden = !list.children.length;
 }
 
+// ── 날씨 아이콘 ───────────────────────────────────────────
+// 64×64 SVG 를 부품(해·달·구름·비·눈·번개·안개)으로 조립하고, 움직임은 위쪽 CSS(wx-*)가 맡는다.
+const WX_CLOUD = 'M18 46a10 10 0 0 1 1.5-19.9A14 14 0 0 1 46 23.5 11.5 11.5 0 0 1 46.5 46z';
+// 날씨 코드(WMO) → 아이콘 종류
+function wxKind(code, night) {
+  if (code <= 1) return night ? 'clear-night' : 'clear';
+  if (code === 2) return night ? 'partly-night' : 'partly';
+  if (code === 45 || code === 48) return 'fog';
+  if ([56, 57, 66, 67].includes(code)) return 'sleet';
+  if ((code >= 51 && code <= 65) || (code >= 80 && code <= 82)) return 'rain';
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow';
+  if (code >= 95) return 'thunder';
+  return 'cloudy';
+}
+const WX_TEXT = {
+  0: '맑음', 1: '대체로 맑음', 2: '구름 조금', 3: '흐림', 45: '안개', 48: '서리 안개',
+  51: '약한 이슬비', 53: '이슬비', 55: '짙은 이슬비', 56: '어는 이슬비', 57: '어는 이슬비',
+  61: '약한 비', 63: '비', 65: '강한 비', 66: '어는 비', 67: '어는 비',
+  71: '약한 눈', 73: '눈', 75: '함박눈', 77: '싸락눈', 80: '약한 소나기', 81: '소나기', 82: '강한 소나기',
+  85: '소낙눈', 86: '강한 소낙눈', 95: '천둥번개', 96: '천둥번개 · 우박', 99: '천둥번개 · 우박'
+};
+const WX_HEAVY = [65, 75, 82, 86, 99];
+function wxIcon(kind) {
+  const n = v => +v.toFixed(1);
+  const sun = (cx, cy, r) => {
+    let rays = '';
+    for (let i = 0; i < 8; i++) {
+      const c = Math.cos(i * Math.PI / 4), s = Math.sin(i * Math.PI / 4);
+      rays += `<line x1="${n(cx + c * (r + 4))}" y1="${n(cy + s * (r + 4))}" x2="${n(cx + c * (r + 8))}" y2="${n(cy + s * (r + 8))}"/>`;
+    }
+    return `<g class="wx-rays">${rays}</g><circle class="wx-sun" cx="${cx}" cy="${cy}" r="${r}"/>`;
+  };
+  const moon = (cx, cy, r) =>
+    `<path class="wx-moon" d="M${cx} ${cy - r}A${r} ${r} 0 1 0 ${cx + r} ${cy}A${r} ${r} 0 0 1 ${cx} ${cy - r}z"/>`;
+  const stars = pts => pts.map(([x, y, r], i) => `<circle class="wx-star" cx="${x}" cy="${y}" r="${r}" style="animation-delay:${-i * .7}s"/>`).join('');
+  const cloud = (move, cls = '') => `<g transform="${move}"><path class="wx-cloud ${cls}" d="${WX_CLOUD}"/></g>`;
+  const drops = xs => xs.map((x, i) => `<line class="wx-drop" x1="${x}" y1="45" x2="${x - 2}" y2="51" style="animation-delay:${n(-i * .31)}s"/>`).join('');
+  const flakes = xs => xs.map((x, i) => `<circle class="wx-flake" cx="${x}" cy="47" r="2.4" style="animation-delay:${n(-i * .8)}s"/>`).join('');
+  const small = 'translate(11.4 14.2) scale(.82)', high = 'translate(0 -7)';
+  const body = {
+    'clear': sun(32, 32, 11),
+    'clear-night': moon(29, 35, 15) + stars([[50, 14, 2.2], [14, 16, 1.6], [52, 40, 1.5]]),
+    'partly': sun(23, 23, 8) + cloud(small),
+    'partly-night': moon(21, 25, 11) + stars([[44, 12, 1.8]]) + cloud(small),
+    'cloudy': cloud('translate(26 2) scale(.6)', 'back') + cloud('translate(-2 6)'),
+    'fog': cloud('translate(0 -9)') + '<line class="wx-fog" x1="13" y1="46" x2="51" y2="46"/><line class="wx-fog f2" x1="20" y1="55" x2="44" y2="55"/>',
+    'rain': cloud(high, 'dark') + drops([22, 32, 42]),
+    'sleet': cloud(high, 'dark') + drops([22, 43]) + flakes([32]),
+    'snow': cloud(high) + flakes([21, 32, 43]),
+    'thunder': cloud(high, 'dark') + '<path class="wx-bolt" d="M35 37l-9 12h6l-3 11 11-14h-6l4-9z"/>' + drops([19, 47])
+  }[kind];
+  return `<svg viewBox="0 0 64 64">${body}</svg>`;
+}
+
+// ── 날씨 데이터 ───────────────────────────────────────────
+// 기기 위치(허용하지 않으면 서울)의 지금 날씨와 16일 예보를 Open-Meteo 에서 받아 온다. 30분마다 새로 받고,
+// 받은 값은 기기에 저장해 두었다가 오프라인이거나 다시 열 때 먼저 보여 준다.
+const WX_TTL = 30 * 60000;
+const SEOUL = { lat: 37.57, lon: 126.98, place: '서울' };
+let wx = null;
+try { wx = JSON.parse(localStorage.getItem('wx')); } catch (e) {}
+if (!wx || !wx.data || !wx.data.daily || !wx.data.daily.time) wx = null;
+let wxBusy = false, wxNote = '';
+
+const locate = () => new Promise((ok, fail) => {
+  if (!navigator.geolocation) return fail();
+  navigator.geolocation.getCurrentPosition(
+    p => ok({ lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2) }), // 약 1km 단위로만 사용
+    fail, { maximumAge: 10 * 60000, timeout: 8000 });
+});
+const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+
+// asked = 지역 이름표를 눌러서 직접 새로 고친 경우(30분이 안 지났어도 다시 받는다)
+async function refreshWeather(asked) {
+  if (wxBusy || (!asked && wx && Date.now() - wx.t < WX_TTL)) return;
+  wxBusy = true;
+  wxNote = '';
+  $('wxPlace').classList.add('busy');
+  try {
+    let loc, mine = true;
+    try { loc = await locate(); }
+    catch (e) { // 위치를 못 받으면 지난번 위치, 그것도 없으면 서울
+      mine = !!(wx && wx.mine);
+      loc = mine ? { lat: wx.lat, lon: wx.lon } : SEOUL;
+      if (asked) wxNote = '위치를 가져오지 못했어요. 브라우저의 위치 권한을 확인해 주세요.';
+    }
+    let place = loc.place || (wx && wx.lat === loc.lat && wx.lon === loc.lon && wx.place) || '';
+    const q = `latitude=${loc.lat}&longitude=${loc.lon}`;
+    const [data, geo] = await Promise.all([
+      getJSON(`https://api.open-meteo.com/v1/forecast?${q}&current=temperature_2m,weather_code,is_day`
+        + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=16'),
+      place ? null : getJSON(`https://api.bigdatacloud.net/data/reverse-geocode-client?${q}&localityLanguage=ko`).catch(() => null)
+    ]);
+    if (!data.daily || !data.daily.time) throw new Error('no data');
+    if (geo) place = geo.locality || geo.city || geo.principalSubdivision || '';
+    wx = { t: Date.now(), lat: loc.lat, lon: loc.lon, mine, place, data };
+    save('wx', JSON.stringify(wx));
+  } catch (e) { // 오프라인 등: 저장해 둔 값을 그대로 둔다
+    if (asked && !wxNote) wxNote = '날씨를 새로 받지 못했어요. 잠시 뒤에 다시 눌러 주세요.';
+  }
+  wxBusy = false;
+  $('wxPlace').classList.remove('busy');
+  renderWeather();
+}
+
+// 고른 날짜의 날씨: 오늘이면 지금 날씨, 다른 날이면 그날 예보(예보 범위 밖이면 안내만)
+function renderWeather() {
+  const card = $('weather');
+  card.hidden = !wx;
+  if (!wx) return;
+  const d = wx.data.daily, cur = wx.data.current;
+  const i = d.time.indexOf(iso(selected));
+  const live = !!cur && same(selected, today) && Date.now() - wx.t < 3 * 3600000;
+  const r = v => String(Math.round(v) || 0);
+  const icon = $('wxIcon');
+  $('wxPlaceName').textContent = wx.place || (wx.mine ? '내 위치' : '서울');
+  card.classList.toggle('none', i < 0 && !live);
+  if (i < 0 && !live) {
+    icon.textContent = '';
+    icon.dataset.kind = '';
+    $('wxTemp').textContent = '';
+    $('wxDesc').textContent = '예보가 없는 날짜예요';
+    $('wxMeta').textContent = wxNote || '날씨 예보는 오늘부터 보름 정도까지만 나와요.';
+    return;
+  }
+  const code = live ? cur.weather_code : d.weather_code[i];
+  const kind = wxKind(code, live && !cur.is_day);
+  if (icon.dataset.kind !== kind) { icon.innerHTML = wxIcon(kind); icon.dataset.kind = kind; } // 같은 그림이면 움직임을 끊지 않는다
+  icon.classList.toggle('heavy', WX_HEAVY.includes(code));
+  const hasRange = i >= 0 && d.temperature_2m_max[i] != null && d.temperature_2m_min[i] != null;
+  const lo = hasRange ? r(d.temperature_2m_min[i]) : '', hi = hasRange ? r(d.temperature_2m_max[i]) : '';
+  const rain = i >= 0 && d.precipitation_probability_max && d.precipitation_probability_max[i] != null
+    ? `강수 ${d.precipitation_probability_max[i]}%` : '';
+  $('wxTemp').textContent = live ? r(cur.temperature_2m) + '°' : hasRange ? `${lo}° / ${hi}°` : '';
+  $('wxDesc').textContent = WX_TEXT[code] || '';
+  const day = same(selected, today) ? '오늘 예보' : `${selected.m + 1}월 ${selected.d}일 예보`;
+  $('wxMeta').textContent = wxNote
+    || (live ? ['지금', hasRange ? `최저 ${lo}° · 최고 ${hi}°` : '', rain] : [day, rain]).filter(Boolean).join(' · ');
+}
+
 function select(p, moveView) {
   selected = { ...p };
   if (moveView) view = { y: p.y, m: p.m };
   renderHero();
+  renderWeather();
   renderWeek();
   renderCalendar();
 }
@@ -906,7 +1115,9 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   const n = now();
   if (!same(n, today)) { today = n; select(today, true); }
+  refreshWeather();
 });
+$('wxPlace').addEventListener('click', () => refreshWeather(true));
 
 // ── 설정 팝업 ─────────────────────────────────────────────
 const save = (key, value) => { try { localStorage.setItem(key, value); } catch (err) {} };
@@ -997,6 +1208,7 @@ $('theme').addEventListener('click', e => {
 });
 darkQuery.addEventListener('change', applyTheme);
 renderTheme();
+refreshWeather();
 if (location.hash === '#settings') openSettings();
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {

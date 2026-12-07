@@ -1,5 +1,5 @@
 // 오프라인에서도 열리도록 캐시. 온라인이면 항상 최신 파일을 먼저 받아온다.
-const CACHE = 'work-calendar-v7';
+const CACHE = 'work-calendar-v8';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest',
   'icons/moose-main-180.png', 'icons/moose-main-192.png', 'icons/favicon-32.png',
@@ -26,6 +26,7 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  if (new URL(e.request.url).origin !== location.origin) return; // 날씨 등 바깥 주소는 캐시하지 않는다
   e.respondWith(
     fetch(e.request)
       .then(res => {
