@@ -1029,7 +1029,7 @@ function renderWeather() {
     icon.classList.toggle('heavy', !!w && WX_HEAVY.includes(w.code));
   });
   if (!w) return;
-  $('wxText').textContent = `${w.live ? w.temp : w.lo && `${w.lo}/${w.hi}`} ${w.text}`.trim();
+  $('wxText').textContent = `${SEOUL.place} ${w.live ? w.temp : w.lo && `${w.lo}/${w.hi}`} ${w.text}`.replace(/ +/g, ' ').trim();
   $('wxChip').setAttribute('aria-label', '날씨 ' + weatherDetail(w));
 }
 // 날씨 이름표를 누르면 한마디 자리에 보여 주는 자세한 날씨
