@@ -48,6 +48,7 @@ function getIconTheme() {
 function getStyle() { return getIconTheme().ui; }
 applyTheme();
 </script>
+<script src="dinners.js"></script>
 <style>
   :root {
     /* 무스 아이콘에서 가져온 색 */
@@ -101,6 +102,7 @@ applyTheme();
   }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip.hol { background: var(--holiday); color: #fff; }
+  .chip.din { background: #8a4b1f; color: #fff; }
   .chip[hidden] { display: none; }
   .when { font-size: 14px; margin-top: 10px; opacity: .85; }
   .status { font-size: 48px; font-weight: 900; letter-spacing: -1px; line-height: 1.15; }
@@ -259,6 +261,7 @@ applyTheme();
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   }
   .day .num { font-size: 16px; font-weight: 800; min-width: 26px; height: 26px; line-height: 26px; text-align: center; }
+  .day.din .tag::after { content: '🍻'; font-size: 10px; margin-left: 1px; }
   .day .tag { font-size: 11px; font-weight: 800; min-height: 14px; }
   .day.office { background: var(--office-cell); color: var(--cream); }
   .day.home { background: var(--sage); color: var(--forest); }
@@ -401,7 +404,7 @@ applyTheme();
   <section class="card hero" id="hero">
     <div class="hero-top">
       <div class="hero-text">
-        <div class="chips"><span class="chip" id="chip"></span><span class="chip hol" id="holChip" hidden></span><button class="chip wx-chip" id="wxChip" hidden><span class="wx-icon" id="wxMini" aria-hidden="true"></span><span id="wxText"></span></button></div>
+        <div class="chips"><span class="chip" id="chip"></span><span class="chip hol" id="holChip" hidden></span><span class="chip din" id="dinChip" hidden>회식</span><button class="chip wx-chip" id="wxChip" hidden><span class="wx-icon" id="wxMini" aria-hidden="true"></span><span id="wxText"></span></button></div>
         <div class="when" id="when"></div>
         <div class="status-row" id="statusRow"><div class="status" id="status"></div><div class="wx-icon" id="wxIcon" aria-hidden="true"></div></div>
         <div class="sub" id="sub"></div>
@@ -772,6 +775,38 @@ Object.entries(SUBSTITUTES).forEach(([date, id]) => {
                      icon: 'icons/holiday/moose-substitute-holiday.webp' };
 });
 const holidayOf = (y, m, d) => HOLIDAYS[`${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`] || null;
+// ── 회식 ─────────────────────────────────────────────────
+// 날짜는 dinners.js 에서 정합니다. 그림은 icons/dinner/moose-<종류>-dinner.webp(움직임) / -480.jpg · -120.jpg(정지).
+const DINNER_KINDS = { '목발부상': 'injured', '목발': 'injured', 'injured': 'injured', '현실반영': 'cute', 'cute': 'cute',
+                       '커리어우먼': 'career', 'career': 'career' };
+const DINNER_MSG = {
+  cute: ['오늘은 회식! 고기 앞으로 집합.', '불판 위의 평화를 지킵니다.', '쌈 한 입에 피로가 사르르.', '건배는 짧게, 고기는 길게.',
+         '산짐승도 회식은 못 참지.', '오늘 저녁은 회사가 쏜다!'],
+  career: ['회식 일정 확인. 귀가 시간은 협의 대상입니다.', '오늘의 마지막 안건: 고기.', '건배사는 간결하게, 퇴근은 신속하게.',
+           '회식도 업무의 연장이라면 맛있게 수행합니다.', '불판 앞에서는 직급보다 집게가 우선입니다.', '1차로 마무리하는 것이 목표입니다.'],
+  injured: ['목발 짚고도 회식은 갑니다.', '다리는 쉬어도 젓가락은 달린다.', '무릎은 보호대가, 고기는 내가 지킨다.',
+            '오늘은 앉아서 하는 운동: 건배.', '부상 투혼 회식 참석!', '목발은 의자 옆에, 고기는 입속에.']
+};
+const DINNERS_BY_DATE = {};
+Object.entries(typeof DINNERS === 'undefined' ? {} : DINNERS).forEach(([date, kind]) => {
+  const m = /(\d{4})\D+(\d{1,2})\D+(\d{1,2})/.exec(date);
+  const id = DINNER_KINDS[String(kind).replace(/[\s_]|회식/g, '').toLowerCase()];
+  if (m && id) DINNERS_BY_DATE[`${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`] = id;
+});
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+function dinnerOf(y, m, d) {
+  const id = DINNERS_BY_DATE[`${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`];
+  if (!id) return null;
+  const base = `icons/dinner/moose-${id}-dinner`;
+  return { id, big: still.matches ? base + '-480.jpg' : base + '.webp', small: base + '-120.jpg' };
+}
+function dinnerMessage(dinner) {
+  const list = DINNER_MSG[dinner.id];
+  let text;
+  do { text = list[Math.floor(Math.random() * list.length)]; } while (text === lastMessage);
+  lastMessage = text;
+  return text;
+}
 // 화면에 보여 줄 근무 형태: 공휴일이면 휴무, 아니면 근무 규칙대로
 const dayType = (y, m, d) => holidayOf(y, m, d) ? 'off' : workType(y, m, d);
 
@@ -805,6 +840,7 @@ const el = (tag, cls, text) => {
 function renderHero() {
   const type = dayType(selected.y, selected.m, selected.d);
   const holiday = holidayOf(selected.y, selected.m, selected.d);
+  const dinner = dinnerOf(selected.y, selected.m, selected.d);
   const dow = new Date(selected.y, selected.m, selected.d).getDay();
   const diff = dayDiff(selected, today);
   $('hero').className = 'card hero ' + type;
@@ -824,10 +860,11 @@ function renderHero() {
   const origin = holiday && / \((.*)\)$/.exec(holiday.name);
   $('holChip').hidden = !holiday;
   $('holChip').textContent = holiday ? (origin ? `휴무 · ${origin[1]} 대체` : '휴무') : '';
-  $('sub').textContent = holiday ? holiday.msg : pickMessage(type);
+  $('dinChip').hidden = !dinner;
+  $('sub').textContent = dinner ? dinnerMessage(dinner) : holiday ? holiday.msg : pickMessage(type);
   $('dateInput').value = iso(selected);
   const img = $('heroImg');
-  const src = holiday ? holiday.icon : moose(IMAGE[type], 480);
+  const src = dinner ? dinner.big : holiday ? holiday.icon : moose(IMAGE[type], 480);
   if (img.getAttribute('src') !== src) {
     img.src = src;
     img.classList.remove('pop');
@@ -843,11 +880,12 @@ function playFx() {
   const art = $('heroArt');
   const type = dayType(selected.y, selected.m, selected.d);
   const theme = getIconTheme();
-  const anim = theme.anim && theme.anim[type];
+  const dinner = dinnerOf(selected.y, selected.m, selected.d);
+  const anim = !dinner && theme.anim && theme.anim[type]; // 회식 그림은 스스로 움직이므로 효과를 얹지 않는다
   clearTimeout(fxTimer);
   art.classList.remove('play');
   art.classList.toggle('sprite', !!anim);
-  art.dataset.type = type;
+  art.dataset.type = dinner ? 'dinner' : type;
   // 스프라이트 그림은 배경색이 조금 달라서 카드 색을 그림에 맞춘다
   $('hero').style.background = anim && getStyle() === 'cute' ? anim.bg : '';
   if (anim) {
@@ -855,7 +893,7 @@ function playFx() {
     art.style.setProperty('--dur', anim.dur + 's');
     art.style.setProperty('--loops', anim.loops);
   }
-  if (type === 'off') return;
+  if (type === 'off' || dinner) return;
   void art.offsetWidth; // 애니메이션 다시 시작
   art.classList.add('play');
   fxTimer = setTimeout(() => art.classList.remove('play'), anim ? anim.dur * anim.loops * 1000 + 100 : 2800);
@@ -876,12 +914,13 @@ function renderWeek() {
   days.forEach((p, i) => {
     const type = dayType(p.y, p.m, p.d);
     const holiday = holidayOf(p.y, p.m, p.d);
+    const dinner = dinnerOf(p.y, p.m, p.d);
     const btn = el('button', 'wday' + (holiday ? ' hol' : '') + (same(p, today) ? ' today' : '') + (same(p, selected) ? ' selected' : ''));
-    btn.setAttribute('aria-label', `${p.m + 1}월 ${p.d}일 ${holiday ? holiday.name + ' ' : ''}${LABEL[type]}`);
+    btn.setAttribute('aria-label', `${p.m + 1}월 ${p.d}일 ${holiday ? holiday.name + ' ' : ''}${LABEL[type]}${dinner ? ' 회식' : ''}`);
     const img = el('img');
-    img.src = holiday ? holiday.icon : moose(IMAGE[type], 120);
+    img.src = dinner ? dinner.small : holiday ? holiday.icon : moose(IMAGE[type], 120);
     img.alt = '';
-    btn.append(el('span', 'dow', DOW[i + 1]), img, el('span', 'lab', holiday ? holiday.short : LABEL[type]), el('span', 'date', `${p.m + 1}/${p.d}`));
+    btn.append(el('span', 'dow', DOW[i + 1]), img, el('span', 'lab', dinner ? '회식' : holiday ? holiday.short : LABEL[type]), el('span', 'date', `${p.m + 1}/${p.d}`));
     btn.addEventListener('click', () => select(p, true));
     box.appendChild(btn);
   });
@@ -903,8 +942,8 @@ function renderCalendar() {
     const holiday = holidayOf(p.y, p.m, p.d);
     const dow = (first + d - 1) % 7;
     const btn = el('button', 'day ' + type + (dow === 0 ? ' sun' : dow === 6 ? ' sat' : '') + (holiday ? ' hol' : '')
-      + (same(p, today) ? ' today' : '') + (same(p, selected) ? ' selected' : ''));
-    btn.setAttribute('aria-label', `${p.m + 1}월 ${d}일 ${holiday ? holiday.name + ' ' : ''}${LABEL[type]}`);
+      + (dinnerOf(p.y, p.m, p.d) ? ' din' : '') + (same(p, today) ? ' today' : '') + (same(p, selected) ? ' selected' : ''));
+    btn.setAttribute('aria-label', `${p.m + 1}월 ${d}일 ${holiday ? holiday.name + ' ' : ''}${LABEL[type]}${dinnerOf(p.y, p.m, p.d) ? ' 회식' : ''}`);
     btn.append(el('span', 'num', d), el('span', 'tag', holiday ? holiday.short : type === 'off' ? '' : LABEL[type]));
     btn.addEventListener('click', () => select(p, false));
     grid.appendChild(btn);
@@ -1055,6 +1094,8 @@ function shiftMonth(delta) {
 
 // 카드를 누르면: 다른 한마디로 바꾸고, 평일은 움직임 효과도 다시 재생
 document.querySelector('.hero-top').addEventListener('click', () => {
+  const dinner = dinnerOf(selected.y, selected.m, selected.d);
+  if (dinner) { $('sub').textContent = dinnerMessage(dinner); return; }
   if (holidayOf(selected.y, selected.m, selected.d)) return; // 공휴일 한마디는 그날에 맞춘 한 가지
   const type = dayType(selected.y, selected.m, selected.d);
   $('sub').textContent = pickMessage(type);
