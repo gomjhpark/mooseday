@@ -59,4 +59,4 @@ npx wrangler deploy
 
 - **다리가 다 나으면**: `public/index.html` 의 `ICON_THEMES` 에서 현실반영 테마의 `office` 줄(목발 그림)을 지우고 바로 아래 주석 줄을 되살립니다.
 - **공휴일**: `public/index.html` 의 `HOLIDAY_KINDS`, `SUBSTITUTES` 에 날짜를 추가합니다.
-- **그림 파일을 더하거나 바꿨을 때**: `public/sw.js` 의 `FILES` 에 넣고 `CACHE` 버전 숫자를 올립니다(지금 `work-calendar-v13`).
+- **그림 파일을 더하거나 바꿨을 때**: `public/sw.js` 의 `FILES` 에 넣고 `CACHE` 버전 숫자를 올립니다(지금 `work-calendar-v14`).

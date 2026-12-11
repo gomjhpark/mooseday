@@ -1391,7 +1391,7 @@ function renderTeam() {
       const names = who(o), on = mine.includes(o);
       const row = el('div', 'vote-row'), btn = el('button', 'vote' + (on ? ' on' : '')), text = el('span', 'grow', p.type === 'date' ? dateLabel(o) : o);
       const anon = names.filter(v => v.name === 'Anonymous').length; // 무기명은 한데 묶어 적는다
-      const shown = names.filter(v => v.name !== 'Anonymous').map(v => v.name).concat(anon ? ['Anonymous' + (anon > 1 ? ' ×' + anon : '')] : []);
+      const shown = names.filter(v => v.name !== 'Anonymous').map(v => v.name).concat(anon > 1 ? [`We are Anonymous ×${anon}`] : anon ? ['Anonymous'] : []);
       text.append(el('small', '', shown.join(', ') || '아직 없음'));
       btn.setAttribute('aria-pressed', on);
       btn.disabled = p.closed;
