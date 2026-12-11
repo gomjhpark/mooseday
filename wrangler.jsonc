@@ -1,0 +1,11 @@
+{
+  // Cloudflare Workers 설정: public/ 은 앱 화면(정적 파일), src/worker.js 는 회식·투표·알림 서버(/api/*)
+  "name": "mooseday",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "mooseday", "database_id": "00000000-0000-0000-0000-000000000000" }
+  ]
+  // 팀 암호는 여기에 적지 않습니다:  npx wrangler secret put TEAM_CODE
+}

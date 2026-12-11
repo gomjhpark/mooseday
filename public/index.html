@@ -48,7 +48,6 @@ function getIconTheme() {
 function getStyle() { return getIconTheme().ui; }
 applyTheme();
 </script>
-<script src="dinners.js"></script>
 <style>
   :root {
     /* 무스 아이콘에서 가져온 색 */
@@ -68,6 +67,7 @@ applyTheme();
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; }
+  [hidden] { display: none !important; }
   html { background: var(--bg); }
   body {
     min-height: 100vh; min-height: 100dvh;
@@ -332,6 +332,29 @@ applyTheme();
   .seg button.on { background: var(--forest); color: var(--cream); }
   :root[data-theme="dark"] .seg button.on { background: var(--sage); color: var(--forest); }
 
+  /* 팀 회식: 공지 · 날짜 투표 */
+  .card .note { margin: 8px 4px 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+  .team-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .team-head > div { display: flex; gap: 6px; }
+  .team-head h3 { margin: 12px 4px 0; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .btn { height: 38px; padding: 0 14px; border: 0; border-radius: 14px; background: var(--forest); color: var(--cream); font: inherit; font-size: 14px; font-weight: 800; white-space: nowrap; }
+  :root[data-theme="dark"] .btn { background: var(--sage); color: var(--forest); }
+  .btn.ghost, :root[data-theme="dark"] .btn.ghost { background: var(--field); color: var(--text); }
+  .btn.wide { display: block; width: 100%; height: 46px; margin-top: 12px; }
+  .btn:disabled { opacity: .5; }
+  .t-empty { margin: 4px; font-size: 13px; color: var(--muted); }
+  .t-row { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-top: 1px solid var(--line); }
+  .t-row img { width: 38px; height: 38px; border-radius: 12px; flex: none; }
+  .grow { flex: 1; min-width: 0; border: 0; background: none; padding: 0; color: inherit; font: inherit; font-size: 15px; font-weight: 800; text-align: left; }
+  .grow small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .t-row .link { padding: 8px 4px; }
+  .vote-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+  .vote { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: 2px solid var(--line); border-radius: 16px; background: var(--card); color: inherit; font: inherit; padding: 8px 12px; }
+  .vote.on { border-color: var(--antler); background: var(--field); }
+  .vote .cnt { font-size: 15px; font-weight: 900; white-space: nowrap; }
+  #pollDates .base-row { margin-bottom: 6px; }
+  .sheet .base-row input[type="password"], .sheet .base-row input[type="text"] { text-align: left; padding: 0 14px; }
+
   /* ── 프로 스타일: 장식을 줄인 깔끔한 버전 ───────────────── */
   :root[data-style="pro"] {
     --bg: #f3f4f1; --dot: transparent; --card: #ffffff; --text: #1c2620; --muted: #6c756d; --line: #e2e6df;
@@ -429,6 +452,17 @@ applyTheme();
     <div class="week" id="week"></div>
   </section>
 
+  <section class="card" id="teamCard" hidden>
+    <div class="team-head"><h2>회식</h2><div><button class="btn ghost" id="pollNew">날짜 투표</button><button class="btn" id="dinNew">공지</button></div></div>
+    <div id="dinList"></div>
+    <div id="pollBox" hidden>
+      <div class="team-head"><h3>날짜 투표</h3><button class="link" id="pollClose">투표 닫기</button></div>
+      <div id="pollOpts"></div>
+      <p class="note">되는 날을 모두 눌러 주세요. 다시 누르면 빠집니다.</p>
+    </div>
+    <p class="note" id="teamMsg" hidden></p>
+  </section>
+
   <section class="card">
     <div class="cal-head">
       <button id="prev" aria-label="이전 달">‹</button>
@@ -473,10 +507,36 @@ applyTheme();
     <p class="note" id="baseNote"></p>
     <button class="link" id="baseReset">처음 설정으로 되돌리기</button>
 
+    <h3>팀 회식</h3>
+    <div class="base-row" id="teamJoinRow">
+      <input type="password" id="teamCode" placeholder="팀 암호" autocomplete="off" aria-label="팀 암호">
+      <button class="btn" id="teamJoin" style="height:46px">확인</button>
+    </div>
+    <div id="teamOn" hidden>
+      <div class="base-row"><input type="text" id="teamName" placeholder="이름 (투표에 표시)" maxlength="12" aria-label="투표에 표시할 이름"></div>
+      <button class="btn wide" id="pushBtn">알림 켜기</button>
+      <button class="link" id="teamLeave">이 기기에서 팀 연결 끊기</button>
+    </div>
+    <p class="note" id="teamNote">팀 암호를 넣으면 회식 공지와 날짜 투표를 보고 알림을 받을 수 있습니다.</p>
+
     <h3>앱 정보</h3>
-    <p class="about">MooseDay v1.1 <span>(2026.12.07)</span><br>Made by Director Park<br><span>문의</span> <a href="mailto:mcpzzang@skoph.com">mcpzzang@skoph.com</a></p>
+    <p class="about">MooseDay v1.2 <span>(2026.12.11)</span><br>Made by Director Park<br><span>문의</span> <a href="mailto:mcpzzang@skoph.com">mcpzzang@skoph.com</a></p>
     <p class="note">날씨: <a href="https://open-meteo.com/" target="_blank" rel="noopener" style="color:inherit">Open-Meteo</a> 예보(서울 기준).</p>
     <p class="note">방문 수는 쿠키 없이 익명으로만 집계합니다(GoatCounter).</p>
+  </div>
+</div>
+
+<div class="overlay" id="dinOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dinTitle">
+    <div class="sheet-head">
+      <h2 id="dinTitle"></h2>
+      <button id="dinCancel" aria-label="닫기">✕</button>
+    </div>
+    <div id="dinDateBox"><h3>날짜</h3><div class="base-row"><input type="date" id="dinDate" aria-label="회식 날짜"></div></div>
+    <div id="dinPollBox"><h3>후보 날짜 (2~7개)</h3><div id="pollDates"></div><button class="link" id="pollAdd">날짜 추가</button></div>
+    <div id="dinKindBox"><h3>그림</h3><div class="themes" id="dinKinds"></div></div>
+    <p class="note" id="dinNote"></p>
+    <button class="btn wide" id="dinOk"></button>
   </div>
 </div>
 
@@ -776,9 +836,8 @@ Object.entries(SUBSTITUTES).forEach(([date, id]) => {
 });
 const holidayOf = (y, m, d) => HOLIDAYS[`${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`] || null;
 // ── 회식 ─────────────────────────────────────────────────
-// 날짜는 dinners.js 에서 정합니다. 그림은 icons/dinner/moose-<종류>-dinner.webp(움직임) / -480.jpg · -120.jpg(정지).
-const DINNER_KINDS = { '목발부상': 'injured', '목발': 'injured', 'injured': 'injured', '현실반영': 'cute', 'cute': 'cute',
-                       '커리어우먼': 'career', 'career': 'career' };
+// 날짜는 팀 서버(/api)에서 받아 기기에 넣어 둡니다(아래 "팀 회식"). 그림은 icons/dinner/moose-<종류>-dinner.webp(움직임) / -480.jpg · -120.jpg(정지).
+const DINNER_NAMES = { injured: '목발부상', cute: '현실반영', career: '커리어우먼' };
 const DINNER_MSG = {
   cute: ['오늘은 회식! 고기 앞으로 집합.', '불판 위의 평화를 지킵니다.', '쌈 한 입에 피로가 사르르.', '건배는 짧게, 고기는 길게.',
          '산짐승도 회식은 못 참지.', '오늘 저녁은 회사가 쏜다!'],
@@ -787,16 +846,12 @@ const DINNER_MSG = {
   injured: ['목발 짚고도 회식은 갑니다.', '다리는 쉬어도 젓가락은 달린다.', '무릎은 보호대가, 고기는 내가 지킨다.',
             '오늘은 앉아서 하는 운동: 건배.', '부상 투혼 회식 참석!', '목발은 의자 옆에, 고기는 입속에.']
 };
-const DINNERS_BY_DATE = {};
-Object.entries(typeof DINNERS === 'undefined' ? {} : DINNERS).forEach(([date, kind]) => {
-  const m = /(\d{4})\D+(\d{1,2})\D+(\d{1,2})/.exec(date);
-  const id = DINNER_KINDS[String(kind).replace(/[\s_]|회식/g, '').toLowerCase()];
-  if (m && id) DINNERS_BY_DATE[`${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`] = id;
-});
+let DINNERS_BY_DATE = {};
+try { DINNERS_BY_DATE = JSON.parse(localStorage.getItem('dinners')) || {}; } catch (e) {}
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 function dinnerOf(y, m, d) {
   const id = DINNERS_BY_DATE[`${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`];
-  if (!id) return null;
+  if (!DINNER_MSG[id]) return null;
   const base = `icons/dinner/moose-${id}-dinner`;
   return { id, big: still.matches ? base + '-480.jpg' : base + '.webp', small: base + '-120.jpg' };
 }
@@ -1205,13 +1260,260 @@ $('baseReset').addEventListener('click', () => {
 function openSettings() {
   basePick = nearestWeekday(today);
   renderBase();
+  $('teamName').value = load('teamName');
+  $('teamNote').textContent = teamCode ? '팀에 연결되어 있습니다. 알림을 켜면 회식 공지와 투표 소식을 받습니다.'
+    : '팀 암호를 넣으면 회식 공지와 날짜 투표를 보고 알림을 받을 수 있습니다.';
   $('overlay').hidden = false;
 }
 function closeSettings() { $('overlay').hidden = true; }
+
+// ── 팀 회식: 공지 · 날짜 투표 · 알림 ──────────────────────
+// 서버(/api, src/worker.js)가 팀 암호를 확인합니다. 암호를 넣지 않은 기기에는 이 기능이 아예 보이지 않습니다.
+const load = key => { try { return localStorage.getItem(key) || ''; } catch (err) { return ''; } };
+let teamCode = load('teamCode'), poll = null, pushKey = '';
+const dateLabel = s => { const p = parseISO(s); return `${p.m + 1}월 ${p.d}일 (${DOW[new Date(p.y, p.m, p.d).getDay()]})`; };
+const dinnerIcon = id => `icons/dinner/moose-${id}-dinner-120.jpg`;
+
+async function api(method, path, body, code = teamCode) {
+  let res, data = null;
+  try {
+    res = await fetch('api/' + path, { method, body: body ? JSON.stringify(body) : undefined,
+      headers: { 'X-Team-Code': encodeURIComponent(code), ...(body ? { 'Content-Type': 'application/json' } : {}) } });
+  } catch (err) { throw new Error('서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.'); }
+  try { data = await res.json(); } catch (err) {}
+  if (!res.ok || !data) throw Object.assign(new Error((data && data.error) || '서버에 연결하지 못했습니다.'), { status: res.status });
+  return data;
+}
+function applyState(s) {
+  const before = JSON.stringify(DINNERS_BY_DATE);
+  DINNERS_BY_DATE = s.dinners || {};
+  poll = s.poll || null;
+  pushKey = s.pushKey || '';
+  const after = JSON.stringify(DINNERS_BY_DATE);
+  save('dinners', after);
+  if (before !== after) select(selected, false);
+  renderTeam();
+}
+function leaveTeam(note) {
+  teamCode = '';
+  poll = null;
+  DINNERS_BY_DATE = {};
+  ['teamCode', 'dinners', 'push'].forEach(k => { try { localStorage.removeItem(k); } catch (err) {} });
+  select(selected, false);
+  renderTeam();
+  if (note) $('teamNote').textContent = note;
+}
+async function refreshTeam() {
+  if (!teamCode) return;
+  try { applyState(await api('GET', 'state')); }
+  catch (err) { if (err.status === 401) leaveTeam('팀 암호가 바뀌었습니다. 다시 입력해 주세요.'); }
+}
+// 서버에 바꾸기 요청을 보내고 결과를 화면에 반영. 실패하면 이유를 where 에 적는다
+let busy = false;
+async function act(run, where = $('teamMsg')) {
+  if (busy) return false;
+  busy = true;
+  where.hidden = false;
+  where.textContent = '보내는 중…';
+  try {
+    const s = await run();
+    applyState(s);
+    where.textContent = s.sent === undefined ? '' : `기기 ${s.sent}대에 알림을 보냈습니다.`;
+    where.hidden = !where.textContent && where === $('teamMsg');
+    return true;
+  } catch (err) {
+    where.textContent = err.message;
+    if (err.status === 409) refreshTeam();
+    return false;
+  } finally { busy = false; }
+}
+
+function renderTeam() {
+  $('teamCard').hidden = !teamCode;
+  $('teamJoinRow').hidden = !!teamCode;
+  $('teamOn').hidden = !teamCode;
+  $('pushBtn').textContent = pushOn() ? '알림 끄기' : '알림 켜기';
+  if (!teamCode) return;
+  const list = $('dinList');
+  list.textContent = '';
+  const upcoming = Object.keys(DINNERS_BY_DATE).filter(d => d >= iso(today) && DINNER_MSG[DINNERS_BY_DATE[d]]).sort();
+  if (!upcoming.length) list.append(el('p', 't-empty', '잡힌 회식이 없습니다.'));
+  upcoming.forEach(d => {
+    const id = DINNERS_BY_DATE[d];
+    const row = el('div', 't-row'), img = el('img'), go = el('button', 'grow', dateLabel(d)), cancel = el('button', 'link', '취소');
+    img.src = dinnerIcon(id);
+    img.alt = '';
+    go.append(el('small', '', DINNER_NAMES[id]));
+    go.addEventListener('click', () => { select(parseISO(d), true); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    cancel.addEventListener('click', () => {
+      if (confirm(`${dateLabel(d)} 회식을 취소할까요?\n팀 전체에 알림이 갑니다.`)) act(() => api('DELETE', 'dinners?date=' + d));
+    });
+    row.append(img, go, cancel);
+    list.append(row);
+  });
+  $('pollBox').hidden = !poll;
+  if (!poll) return;
+  const mine = (poll.votes.find(v => v.voter === load('voterId')) || { dates: [] }).dates;
+  const box = $('pollOpts');
+  box.textContent = '';
+  poll.options.forEach(d => {
+    const who = poll.votes.filter(v => v.dates.includes(d));
+    const row = el('div', 'vote-row'), btn = el('button', 'vote' + (mine.includes(d) ? ' on' : '')), text = el('span', 'grow', dateLabel(d));
+    const ok = el('button', 'btn ghost', '확정');
+    text.append(el('small', '', who.map(v => v.name).join(', ') || '아직 없음'));
+    btn.setAttribute('aria-pressed', mine.includes(d));
+    btn.append(text, el('span', 'cnt', who.length + '명'));
+    btn.addEventListener('click', () => vote(d, mine));
+    ok.addEventListener('click', () => openDinner('confirm', d));
+    row.append(btn, ok);
+    box.append(row);
+  });
+}
+function vote(date, mine) {
+  let name = load('teamName');
+  if (!name) {
+    name = (prompt('투표에 표시할 이름을 적어 주세요.') || '').trim().slice(0, 12);
+    if (!name) return;
+    save('teamName', name);
+  }
+  if (!load('voterId')) save('voterId', self.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random());
+  const dates = mine.includes(date) ? mine.filter(d => d !== date) : mine.concat(date);
+  act(() => api('POST', 'poll/vote', { poll: poll.id, voter: load('voterId'), name, dates }));
+}
+$('pollClose').addEventListener('click', () => {
+  if (confirm('투표를 닫을까요?\n지금까지의 투표 내용은 지워집니다.')) act(() => api('DELETE', 'poll'));
+});
+
+// 공지 · 투표 열기 · 투표 확정을 한 팝업으로
+let dinMode = '', dinFixed = '', dinKind = '';
+function addPollDate() {
+  if ($('pollDates').children.length >= 7) return;
+  const row = el('div', 'base-row'), input = el('input');
+  input.type = 'date';
+  input.min = iso(today);
+  input.setAttribute('aria-label', '후보 날짜');
+  row.append(input);
+  $('pollDates').append(row);
+}
+function renderKinds() {
+  const box = $('dinKinds');
+  box.textContent = '';
+  Object.entries(DINNER_NAMES).forEach(([id, name]) => {
+    const btn = el('button', id === dinKind ? 'on' : ''), img = el('img');
+    img.src = dinnerIcon(id);
+    img.alt = '';
+    btn.append(img, el('span', '', name));
+    btn.addEventListener('click', () => { dinKind = id; renderKinds(); });
+    box.append(btn);
+  });
+}
+function openDinner(mode, date) {
+  dinMode = mode;
+  dinFixed = date || '';
+  dinKind = '';
+  $('dinTitle').textContent = mode === 'poll' ? '회식 날짜 투표 열기' : mode === 'confirm' ? `${dateLabel(date)} 확정` : '회식 공지';
+  $('dinOk').textContent = mode === 'poll' ? '투표 열고 알리기' : mode === 'confirm' ? '확정하고 알리기' : '공지하고 알리기';
+  $('dinDateBox').hidden = mode !== 'announce';
+  $('dinPollBox').hidden = mode !== 'poll';
+  $('dinKindBox').hidden = mode === 'poll';
+  $('dinDate').min = iso(today);
+  $('dinDate').value = iso(selected) >= iso(today) ? iso(selected) : iso(today);
+  $('pollDates').textContent = '';
+  addPollDate(); addPollDate(); addPollDate();
+  $('dinNote').textContent = mode === 'poll' && poll ? '지금 열려 있는 투표는 닫히고 새 투표로 바뀝니다.'
+    : mode === 'confirm' ? '투표를 마치고 이 날짜를 회식으로 공지합니다.' : '';
+  renderKinds();
+  $('dinOverlay').hidden = false;
+}
+const closeDinner = () => { $('dinOverlay').hidden = true; };
+$('dinNew').addEventListener('click', () => openDinner('announce'));
+$('pollNew').addEventListener('click', () => openDinner('poll'));
+$('pollAdd').addEventListener('click', addPollDate);
+$('dinCancel').addEventListener('click', closeDinner);
+$('dinOverlay').addEventListener('click', e => { if (e.target === $('dinOverlay')) closeDinner(); });
+$('dinOk').addEventListener('click', async () => {
+  const note = $('dinNote');
+  let run;
+  if (dinMode === 'poll') {
+    const options = [...new Set([...document.querySelectorAll('#pollDates input')].map(i => i.value).filter(v => parseISO(v) && v >= iso(today)))];
+    if (options.length < 2) { note.textContent = '오늘 이후의 후보 날짜를 2개 이상 골라 주세요.'; return; }
+    run = () => api('POST', 'poll', { options });
+  } else {
+    const date = dinMode === 'confirm' ? dinFixed : $('dinDate').value;
+    if (!parseISO(date) || date < iso(today)) { note.textContent = '오늘 이후의 날짜를 골라 주세요.'; return; }
+    if (!dinKind) { note.textContent = '그림을 골라 주세요.'; return; }
+    run = dinMode === 'confirm' ? () => api('POST', 'poll/confirm', { poll: poll.id, date, kind: dinKind })
+                                : () => api('POST', 'dinners', { date, kind: dinKind });
+  }
+  if (await act(run, note)) { $('teamMsg').hidden = false; $('teamMsg').textContent = note.textContent; closeDinner(); }
+});
+
+// 알림: 서비스 워커가 있어야 하고(https), 아이폰은 홈 화면에 추가한 앱에서만 됩니다
+let swReady = null;
+const pushOn = () => load('push') === 'on' && 'Notification' in window && Notification.permission === 'granted';
+async function subscribePush() {
+  const reg = await swReady;
+  const opts = { userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(pushKey.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)) };
+  let sub;
+  try { sub = await reg.pushManager.subscribe(opts); }
+  catch (err) { // 예전 열쇠로 받아 둔 구독이 남아 있으면 지우고 다시
+    const old = await reg.pushManager.getSubscription();
+    if (!old) throw err;
+    await old.unsubscribe();
+    sub = await reg.pushManager.subscribe(opts);
+  }
+  await api('POST', 'subscribe', sub.toJSON());
+}
+async function unsubscribePush() {
+  save('push', 'off');
+  if (!swReady) return;
+  const sub = await (await swReady).pushManager.getSubscription();
+  if (!sub) return;
+  await api('POST', 'unsubscribe', { endpoint: sub.endpoint }).catch(() => {});
+  await sub.unsubscribe();
+}
+$('pushBtn').addEventListener('click', async () => {
+  const note = $('teamNote');
+  try {
+    if (pushOn()) { await unsubscribePush(); note.textContent = '알림을 껐습니다.'; }
+    else if (!swReady || !('PushManager' in window) || !('Notification' in window)) {
+      note.textContent = '이 화면에서는 알림을 쓸 수 없습니다. 아이폰은 홈 화면에 추가한 앱에서 켜 주세요.';
+    } else if (await Notification.requestPermission() !== 'granted') {
+      note.textContent = '알림이 막혀 있습니다. 기기 설정에서 MooseDay 알림을 허용해 주세요.';
+    } else {
+      note.textContent = '알림을 켜는 중…';
+      await subscribePush();
+      save('push', 'on');
+      note.textContent = '알림을 켰습니다. 회식 공지와 투표 소식을 알려 드립니다.';
+    }
+  } catch (err) { note.textContent = '알림을 켜지 못했습니다. ' + (err.message || ''); }
+  renderTeam();
+});
+$('teamJoin').addEventListener('click', async () => {
+  const code = $('teamCode').value.trim();
+  if (!code) return;
+  $('teamNote').textContent = '확인하는 중…';
+  try {
+    const s = await api('GET', 'state', null, code);
+    teamCode = code;
+    save('teamCode', code);
+    $('teamCode').value = '';
+    applyState(s);
+    select(selected, false);
+    $('teamNote').textContent = '팀에 연결되었습니다. 알림을 켜면 회식 소식을 받을 수 있습니다.';
+  } catch (err) { $('teamNote').textContent = err.message; }
+});
+$('teamName').addEventListener('change', e => save('teamName', e.target.value.trim().slice(0, 12)));
+$('teamLeave').addEventListener('click', async () => {
+  if (!confirm('이 기기에서 팀 연결을 끊을까요?\n회식 표시와 알림이 사라집니다.')) return;
+  await unsubscribePush().catch(() => {});
+  leaveTeam('팀 연결을 끊었습니다.');
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshTeam(); });
 $('openSettings').addEventListener('click', openSettings);
 $('closeSettings').addEventListener('click', closeSettings);
 $('overlay').addEventListener('click', e => { if (e.target === $('overlay')) closeSettings(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSettings(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSettings(); closeDinner(); } });
 
 select(today, true);
 $('theme').addEventListener('click', e => {
@@ -1226,9 +1528,12 @@ renderTheme();
 refreshWeather();
 if (location.hash === '#settings') openSettings();
 
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
+  swReady = navigator.serviceWorker.ready;
 }
+renderTeam();
+refreshTeam().then(() => { if (pushOn() && swReady && pushKey) subscribePush().catch(() => {}); }); // 구독 정보가 바뀌었을 수 있어 열 때마다 다시 알려 둔다
 </script>
 <!-- 방문 수 집계(GoatCounter): 쿠키 없이 익명으로 방문 횟수만 센다 -->
 <script data-goatcounter="https://gomjhpark.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
