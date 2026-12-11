@@ -521,7 +521,7 @@ applyTheme();
       <button class="btn" id="teamJoin" style="height:46px">확인</button>
     </div>
     <div id="teamOn" hidden>
-      <div class="base-row"><input type="text" id="teamName" placeholder="이름 (투표에 표시)" maxlength="12" aria-label="투표에 표시할 이름"></div>
+      <div class="base-row"><input type="text" id="teamName" placeholder="투표에 표시할 이름 (비우면 Anonymous)" maxlength="12" aria-label="투표에 표시할 이름, 비우면 Anonymous"></div>
       <button class="btn wide" id="pushBtn">알림 켜기</button>
       <button class="link" id="teamLeave">이 기기에서 팀 연결 끊기</button>
     </div>
@@ -1390,7 +1390,9 @@ function renderTeam() {
     p.options.forEach(o => {
       const names = who(o), on = mine.includes(o);
       const row = el('div', 'vote-row'), btn = el('button', 'vote' + (on ? ' on' : '')), text = el('span', 'grow', p.type === 'date' ? dateLabel(o) : o);
-      text.append(el('small', '', names.map(v => v.name).join(', ') || '아직 없음'));
+      const anon = names.filter(v => v.name === 'Anonymous').length; // 무기명은 한데 묶어 적는다
+      const shown = names.filter(v => v.name !== 'Anonymous').map(v => v.name).concat(anon ? ['Anonymous' + (anon > 1 ? ' ×' + anon : '')] : []);
+      text.append(el('small', '', shown.join(', ') || '아직 없음'));
       btn.setAttribute('aria-pressed', on);
       btn.disabled = p.closed;
       btn.append(text, el('span', 'cnt', (p.closed && best && names.length === best ? '1위 · ' : '') + names.length + '명'));
@@ -1408,12 +1410,7 @@ function renderTeam() {
   });
 }
 function vote(p, option, mine) {
-  let name = load('teamName');
-  if (!name) {
-    name = (prompt('투표에 표시할 이름을 적어 주세요.') || '').trim().slice(0, 12);
-    if (!name) return;
-    save('teamName', name);
-  }
+  const name = load('teamName') || 'Anonymous'; // 이름을 적지 않으면 무기명
   if (!load('voterId')) save('voterId', self.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random());
   const picks = mine.includes(option) ? mine.filter(o => o !== option) : p.multi ? mine.concat(option) : [option];
   act(() => api('POST', 'polls/vote', { poll: p.id, voter: load('voterId'), name, picks }));

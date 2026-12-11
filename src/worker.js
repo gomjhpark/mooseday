@@ -140,8 +140,8 @@ export default {
       case 'POST /polls/vote': {
         const poll = await openPoll(db, body.poll);
         if (!poll) return fail(409, '이미 끝난 투표입니다.');
-        const voter = String(body.voter || '').slice(0, 64), name = String(body.name || '').trim().slice(0, 12);
-        if (!voter || !name) return fail(400, '이름을 적어 주세요.');
+        const voter = String(body.voter || '').slice(0, 64), name = String(body.name || '').trim().slice(0, 12) || 'Anonymous';
+        if (!voter) return fail(400, '요청 형식이 잘못되었습니다.');
         let picks = (Array.isArray(body.picks) ? body.picks : []).filter(o => poll.options.includes(o));
         if (!poll.multi) picks = picks.slice(0, 1);
         await (picks.length
