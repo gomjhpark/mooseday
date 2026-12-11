@@ -1,5 +1,5 @@
 // 오프라인에서도 열리도록 캐시. 온라인이면 항상 최신 파일을 먼저 받아온다.
-const CACHE = 'work-calendar-v10';
+const CACHE = 'work-calendar-v11';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest',
   'icons/moose-main-180.png', 'icons/moose-main-192.png', 'icons/favicon-32.png',
