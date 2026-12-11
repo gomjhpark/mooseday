@@ -68,6 +68,7 @@ applyTheme();
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; }
   [hidden] { display: none !important; }
+  input { -webkit-user-select: text; user-select: text; } /* 아이폰에서 글자 입력이 막히지 않게 */
   html { background: var(--bg); }
   body {
     min-height: 100vh; min-height: 100dvh;
@@ -287,7 +288,7 @@ applyTheme();
     display: grid; place-items: center;
   }
   .gear svg { width: 22px; height: 22px; }
-  /* 팀에 연결된 기기에서만: 톱니바퀴 옆의 회식 날짜 투표 · 공지 단추 */
+  /* 팀에 연결된 기기에서만: 톱니바퀴 옆의 투표 · 공지 단추 */
   .head-btns { margin-left: auto; display: flex; gap: 6px; flex: none; }
   .head-btns .gear { margin-left: 0; }
   .gear.txt { color: inherit; font: inherit; font-size: 13px; font-weight: 800; }
@@ -338,7 +339,7 @@ applyTheme();
   .seg button.on { background: var(--forest); color: var(--cream); }
   :root[data-theme="dark"] .seg button.on { background: var(--sage); color: var(--forest); }
 
-  /* 팀 회식: 공지 · 날짜 투표 */
+  /* 팀 회식 · 투표 */
   .card .note { margin: 8px 4px 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
   .team-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
   .team-head > div { display: flex; gap: 6px; }
@@ -358,7 +359,8 @@ applyTheme();
   .vote { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: 2px solid var(--line); border-radius: 16px; background: var(--card); color: inherit; font: inherit; padding: 8px 12px; }
   .vote.on { border-color: var(--antler); background: var(--field); }
   .vote .cnt { font-size: 15px; font-weight: 900; white-space: nowrap; }
-  #pollDates .base-row { margin-bottom: 6px; }
+  #pollDates .base-row, #pollTexts .base-row { margin-bottom: 6px; }
+  .vote:disabled { opacity: 1; }
   .sheet .base-row input[type="password"], .sheet .base-row input[type="text"] { text-align: left; padding: 0 14px; }
 
   /* ── 프로 스타일: 장식을 줄인 깔끔한 버전 ───────────────── */
@@ -426,7 +428,7 @@ applyTheme();
       <p>출근 · 재택 근무 캘린더</p>
     </div>
     <div class="head-btns">
-    <button class="gear txt" id="pollNew" aria-label="회식 날짜 투표 열기" hidden>투표</button>
+    <button class="gear txt" id="pollNew" aria-label="투표 열기" hidden>투표</button>
     <button class="gear txt" id="dinNew" aria-label="회식 공지" hidden>공지</button>
     <button class="gear" id="openSettings" aria-label="설정">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -463,13 +465,9 @@ applyTheme();
   </section>
 
   <section class="card" id="teamCard" hidden>
-    <div class="team-head"><h2>회식</h2></div>
+    <div class="team-head"><h2>회식 · 투표</h2></div>
     <div id="dinList"></div>
-    <div id="pollBox" hidden>
-      <div class="team-head"><h3>날짜 투표</h3><button class="link" id="pollClose">투표 닫기</button></div>
-      <div id="pollOpts"></div>
-      <p class="note">되는 날을 모두 눌러 주세요. 다시 누르면 빠집니다.</p>
-    </div>
+    <div id="pollBox"></div>
     <p class="note" id="teamMsg" hidden></p>
   </section>
 
@@ -527,7 +525,7 @@ applyTheme();
       <button class="btn wide" id="pushBtn">알림 켜기</button>
       <button class="link" id="teamLeave">이 기기에서 팀 연결 끊기</button>
     </div>
-    <p class="note" id="teamNote">팀 암호를 넣으면 회식 공지와 날짜 투표를 보고 알림을 받을 수 있습니다.</p>
+    <p class="note" id="teamNote">팀 암호를 넣으면 회식 공지와 투표를 보고 알림을 받을 수 있습니다.</p>
 
     <h3>앱 정보</h3>
     <p class="about">MooseDay v1.2 <span>(2026.12.11)</span><br>Made by Director Park<br><span>문의</span> <a href="mailto:mcpzzang@skoph.com">mcpzzang@skoph.com</a></p>
@@ -543,7 +541,20 @@ applyTheme();
       <button id="dinCancel" aria-label="닫기">✕</button>
     </div>
     <div id="dinDateBox"><h3>날짜</h3><div class="base-row"><input type="date" id="dinDate" aria-label="회식 날짜"></div></div>
-    <div id="dinPollBox"><h3>후보 날짜 (2~7개)</h3><div id="pollDates"></div><button class="link" id="pollAdd">날짜 추가</button></div>
+    <div id="dinPollBox">
+      <h3>종류</h3>
+      <div class="seg" id="pollType" role="group" aria-label="투표 종류"><button data-type="text">일반 투표</button><button data-type="date">회식 날짜</button></div>
+      <div id="pollTextBox">
+        <h3>제목</h3>
+        <div class="base-row"><input type="text" id="pollTitle" maxlength="30" placeholder="예: 오늘 점심 메뉴" aria-label="투표 제목"></div>
+        <h3>고르는 방식</h3>
+        <div class="seg" id="pollMulti" role="group" aria-label="고르는 방식"><button data-multi="0">하나만</button><button data-multi="1">여러 개</button></div>
+        <h3>선택지 (2~7개)</h3>
+        <div id="pollTexts"></div>
+      </div>
+      <div id="pollDateBox"><h3>후보 날짜 (2~7개)</h3><div id="pollDates"></div></div>
+      <button class="link" id="pollAdd"></button>
+    </div>
     <div id="dinKindBox"><h3>그림</h3><div class="themes" id="dinKinds"></div></div>
     <p class="note" id="dinNote"></p>
     <button class="btn wide" id="dinOk"></button>
@@ -1272,15 +1283,15 @@ function openSettings() {
   renderBase();
   $('teamName').value = load('teamName');
   $('teamNote').textContent = teamCode ? '팀에 연결되어 있습니다. 알림을 켜면 회식 공지와 투표 소식을 받습니다.'
-    : '팀 암호를 넣으면 회식 공지와 날짜 투표를 보고 알림을 받을 수 있습니다.';
+    : '팀 암호를 넣으면 회식 공지와 투표를 보고 알림을 받을 수 있습니다.';
   $('overlay').hidden = false;
 }
 function closeSettings() { $('overlay').hidden = true; }
 
-// ── 팀 회식: 공지 · 날짜 투표 · 알림 ──────────────────────
+// ── 팀 회식 · 투표: 공지 · 투표 · 알림 ──────────────────────
 // 서버(/api, src/worker.js)가 팀 암호를 확인합니다. 암호를 넣지 않은 기기에는 이 기능이 아예 보이지 않습니다.
 const load = key => { try { return localStorage.getItem(key) || ''; } catch (err) { return ''; } };
-let teamCode = load('teamCode'), poll = null, pushKey = '';
+let teamCode = load('teamCode'), polls = [], pushKey = '';
 const dateLabel = s => { const p = parseISO(s); return `${p.m + 1}월 ${p.d}일 (${DOW[new Date(p.y, p.m, p.d).getDay()]})`; };
 const dinnerIcon = id => `icons/dinner/moose-${id}-dinner-120.jpg`;
 
@@ -1297,7 +1308,7 @@ async function api(method, path, body, code = teamCode) {
 function applyState(s) {
   const before = JSON.stringify(DINNERS_BY_DATE);
   DINNERS_BY_DATE = s.dinners || {};
-  poll = s.poll || null;
+  polls = s.polls || [];
   pushKey = s.pushKey || '';
   const after = JSON.stringify(DINNERS_BY_DATE);
   save('dinners', after);
@@ -1306,7 +1317,7 @@ function applyState(s) {
 }
 function leaveTeam(note) {
   teamCode = '';
-  poll = null;
+  polls = [];
   DINNERS_BY_DATE = {};
   ['teamCode', 'dinners', 'push'].forEach(k => { try { localStorage.removeItem(k); } catch (err) {} });
   select(selected, false);
@@ -1361,25 +1372,42 @@ function renderTeam() {
     row.append(img, go, cancel);
     list.append(row);
   });
-  $('pollBox').hidden = !poll;
-  if (!poll) return;
-  const mine = (poll.votes.find(v => v.voter === load('voterId')) || { dates: [] }).dates;
-  const box = $('pollOpts');
+  // 투표: 진행 중인 것 먼저, 마감한 것은 결과만
+  const box = $('pollBox');
   box.textContent = '';
-  poll.options.forEach(d => {
-    const who = poll.votes.filter(v => v.dates.includes(d));
-    const row = el('div', 'vote-row'), btn = el('button', 'vote' + (mine.includes(d) ? ' on' : '')), text = el('span', 'grow', dateLabel(d));
-    const ok = el('button', 'btn ghost', '확정');
-    text.append(el('small', '', who.map(v => v.name).join(', ') || '아직 없음'));
-    btn.setAttribute('aria-pressed', mine.includes(d));
-    btn.append(text, el('span', 'cnt', who.length + '명'));
-    btn.addEventListener('click', () => vote(d, mine));
-    ok.addEventListener('click', () => openDinner('confirm', d));
-    row.append(btn, ok);
-    box.append(row);
+  polls.forEach(p => {
+    const mine = (p.votes.find(v => v.voter === load('voterId')) || { picks: [] }).picks;
+    const who = o => p.votes.filter(v => v.picks.includes(o));
+    const best = Math.max(...p.options.map(o => who(o).length));
+    const head = el('div', 'team-head'), end = el('button', 'link', p.closed ? '지우기' : p.type === 'date' ? '투표 닫기' : '마감');
+    head.append(el('h3', '', p.title + (p.closed ? ' · 마감' : '')), end);
+    end.addEventListener('click', () => {
+      if (p.closed) { if (confirm(`"${p.title}" 투표 결과를 지울까요?`)) act(() => api('POST', 'polls/delete', { poll: p.id })); }
+      else if (p.type === 'date') { if (confirm('투표를 닫을까요?\n지금까지의 투표 내용은 지워집니다.')) act(() => api('POST', 'polls/delete', { poll: p.id })); }
+      else if (confirm(`"${p.title}" 투표를 마감할까요?\n결과가 팀 전체에 알림으로 갑니다.`)) act(() => api('POST', 'polls/close', { poll: p.id }));
+    });
+    box.append(head);
+    p.options.forEach(o => {
+      const names = who(o), on = mine.includes(o);
+      const row = el('div', 'vote-row'), btn = el('button', 'vote' + (on ? ' on' : '')), text = el('span', 'grow', p.type === 'date' ? dateLabel(o) : o);
+      text.append(el('small', '', names.map(v => v.name).join(', ') || '아직 없음'));
+      btn.setAttribute('aria-pressed', on);
+      btn.disabled = p.closed;
+      btn.append(text, el('span', 'cnt', (p.closed && best && names.length === best ? '1위 · ' : '') + names.length + '명'));
+      btn.addEventListener('click', () => vote(p, o, mine));
+      row.append(btn);
+      if (!p.closed && p.type === 'date') {
+        const ok = el('button', 'btn ghost', '확정');
+        ok.addEventListener('click', () => openDinner('confirm', o, p.id));
+        row.append(ok);
+      }
+      box.append(row);
+    });
+    if (!p.closed) box.append(el('p', 'note', p.type === 'date' ? '되는 날을 모두 눌러 주세요. 다시 누르면 빠집니다.'
+      : p.multi ? '원하는 것을 모두 눌러 주세요. 다시 누르면 빠집니다.' : '하나만 고를 수 있습니다. 다시 누르면 빠집니다.'));
   });
 }
-function vote(date, mine) {
+function vote(p, option, mine) {
   let name = load('teamName');
   if (!name) {
     name = (prompt('투표에 표시할 이름을 적어 주세요.') || '').trim().slice(0, 12);
@@ -1387,24 +1415,40 @@ function vote(date, mine) {
     save('teamName', name);
   }
   if (!load('voterId')) save('voterId', self.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random());
-  const dates = mine.includes(date) ? mine.filter(d => d !== date) : mine.concat(date);
-  act(() => api('POST', 'poll/vote', { poll: poll.id, voter: load('voterId'), name, dates }));
+  const picks = mine.includes(option) ? mine.filter(o => o !== option) : p.multi ? mine.concat(option) : [option];
+  act(() => api('POST', 'polls/vote', { poll: p.id, voter: load('voterId'), name, picks }));
 }
-$('pollClose').addEventListener('click', () => {
-  if (confirm('투표를 닫을까요?\n지금까지의 투표 내용은 지워집니다.')) act(() => api('DELETE', 'poll'));
-});
 
-// 공지 · 투표 열기 · 투표 확정을 한 팝업으로
-let dinMode = '', dinFixed = '', dinKind = '';
-function addPollDate() {
-  if ($('pollDates').children.length >= 7) return;
+// 회식 공지 · 투표 열기 · 회식 날짜 확정을 한 팝업으로
+let dinMode = '', dinFixed = '', dinPoll = '', dinKind = '', pollType = 'text', pollMulti = false;
+function addPollOption() {
+  const box = $(pollType === 'date' ? 'pollDates' : 'pollTexts');
+  if (box.children.length >= 7) return;
   const row = el('div', 'base-row'), input = el('input');
-  input.type = 'date';
-  input.min = iso(today);
-  input.setAttribute('aria-label', '후보 날짜');
+  if (pollType === 'date') {
+    input.type = 'date';
+    input.min = iso(today);
+    input.setAttribute('aria-label', '후보 날짜');
+  } else {
+    input.type = 'text';
+    input.maxLength = 20;
+    input.placeholder = `선택지 ${box.children.length + 1}`;
+    input.setAttribute('aria-label', input.placeholder);
+  }
   row.append(input);
-  $('pollDates').append(row);
+  box.append(row);
 }
+function renderPollForm() {
+  document.querySelectorAll('#pollType button').forEach(b => b.classList.toggle('on', b.dataset.type === pollType));
+  document.querySelectorAll('#pollMulti button').forEach(b => b.classList.toggle('on', (b.dataset.multi === '1') === pollMulti));
+  $('pollTextBox').hidden = pollType !== 'text';
+  $('pollDateBox').hidden = pollType !== 'date';
+  $('pollAdd').textContent = pollType === 'date' ? '날짜 추가' : '선택지 추가';
+  $('dinNote').textContent = pollType === 'date' ? '각자 되는 날을 모두 고릅니다. 날짜를 확정하면 그날이 회식으로 공지됩니다.'
+    : '마감하면 결과가 팀 전체에 알림으로 갑니다.';
+}
+$('pollType').addEventListener('click', e => { if (e.target.dataset.type) { pollType = e.target.dataset.type; renderPollForm(); } });
+$('pollMulti').addEventListener('click', e => { if (e.target.dataset.multi) { pollMulti = e.target.dataset.multi === '1'; renderPollForm(); } });
 function renderKinds() {
   const box = $('dinKinds');
   box.textContent = '';
@@ -1417,42 +1461,54 @@ function renderKinds() {
     box.append(btn);
   });
 }
-function openDinner(mode, date) {
+function openDinner(mode, date, pollId) {
   dinMode = mode;
   dinFixed = date || '';
+  dinPoll = pollId || '';
   dinKind = '';
-  $('dinTitle').textContent = mode === 'poll' ? '회식 날짜 투표 열기' : mode === 'confirm' ? `${dateLabel(date)} 확정` : '회식 공지';
+  $('dinTitle').textContent = mode === 'poll' ? '투표 열기' : mode === 'confirm' ? `${dateLabel(date)} 확정` : '회식 공지';
   $('dinOk').textContent = mode === 'poll' ? '투표 열고 알리기' : mode === 'confirm' ? '확정하고 알리기' : '공지하고 알리기';
   $('dinDateBox').hidden = mode !== 'announce';
   $('dinPollBox').hidden = mode !== 'poll';
   $('dinKindBox').hidden = mode === 'poll';
   $('dinDate').min = iso(today);
   $('dinDate').value = iso(selected) >= iso(today) ? iso(selected) : iso(today);
-  $('pollDates').textContent = '';
-  addPollDate(); addPollDate(); addPollDate();
-  $('dinNote').textContent = mode === 'poll' && poll ? '지금 열려 있는 투표는 닫히고 새 투표로 바뀝니다.'
-    : mode === 'confirm' ? '투표를 마치고 이 날짜를 회식으로 공지합니다.' : '';
+  $('pollTitle').value = '';
+  pollMulti = false;
+  ['date', 'text'].forEach(type => { // 두 종류의 입력 칸을 세 개씩 새로 깔아 둔다(처음 보이는 것은 일반 투표)
+    pollType = type;
+    $(type === 'date' ? 'pollDates' : 'pollTexts').textContent = '';
+    addPollOption(); addPollOption(); addPollOption();
+  });
+  $('dinNote').textContent = mode === 'confirm' ? '투표를 마치고 이 날짜를 회식으로 공지합니다.' : '';
+  if (mode === 'poll') renderPollForm();
   renderKinds();
   $('dinOverlay').hidden = false;
 }
 const closeDinner = () => { $('dinOverlay').hidden = true; };
 $('dinNew').addEventListener('click', () => openDinner('announce'));
 $('pollNew').addEventListener('click', () => openDinner('poll'));
-$('pollAdd').addEventListener('click', addPollDate);
+$('pollAdd').addEventListener('click', addPollOption);
 $('dinCancel').addEventListener('click', closeDinner);
 $('dinOverlay').addEventListener('click', e => { if (e.target === $('dinOverlay')) closeDinner(); });
 $('dinOk').addEventListener('click', async () => {
   const note = $('dinNote');
+  const values = id => [...new Set([...document.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))];
   let run;
-  if (dinMode === 'poll') {
-    const options = [...new Set([...document.querySelectorAll('#pollDates input')].map(i => i.value).filter(v => parseISO(v) && v >= iso(today)))];
+  if (dinMode === 'poll' && pollType === 'date') {
+    const options = values('pollDates').filter(v => parseISO(v) && v >= iso(today));
     if (options.length < 2) { note.textContent = '오늘 이후의 후보 날짜를 2개 이상 골라 주세요.'; return; }
-    run = () => api('POST', 'poll', { options });
+    run = () => api('POST', 'polls', { type: 'date', options });
+  } else if (dinMode === 'poll') {
+    const title = $('pollTitle').value.trim(), options = values('pollTexts');
+    if (!title) { note.textContent = '투표 제목을 적어 주세요.'; return; }
+    if (options.length < 2) { note.textContent = '서로 다른 선택지를 2개 이상 적어 주세요.'; return; }
+    run = () => api('POST', 'polls', { type: 'text', title, options, multi: pollMulti });
   } else {
     const date = dinMode === 'confirm' ? dinFixed : $('dinDate').value;
     if (!parseISO(date) || date < iso(today)) { note.textContent = '오늘 이후의 날짜를 골라 주세요.'; return; }
     if (!dinKind) { note.textContent = '그림을 골라 주세요.'; return; }
-    run = dinMode === 'confirm' ? () => api('POST', 'poll/confirm', { poll: poll.id, date, kind: dinKind })
+    run = dinMode === 'confirm' ? () => api('POST', 'polls/confirm', { poll: dinPoll, date, kind: dinKind })
                                 : () => api('POST', 'dinners', { date, kind: dinKind });
   }
   if (await act(run, note)) { $('teamMsg').hidden = false; $('teamMsg').textContent = note.textContent; closeDinner(); }
